@@ -1,0 +1,58 @@
+# Dependencies and build output
+node_modules
+dist
+dist-ssr
+.vite
+*.tsbuildinfo
+
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+# Environment — never commit keys (.env.example is the template and IS committed)
+.env
+.env.*
+!.env.example
+*.local
+.env.local
+.env.example
+
+# Generated dataset: intermediate artifact for `pnpm data:load`, not shipped
+public/data
+
+# Third-party question sources (see scripts/import/sources/README.md) — cloned on demand,
+# never committed; keep the folder's own README.
+scripts/import/sources/*
+!scripts/import/sources/README.md
+
+# Supabase CLI scratch
+supabase/.temp
+
+# Hermes agent runtime state (cron definitions) — not part of the project
+.andromity/
+
+# Editor directories and files
+.vscode/*
+!.vscode/extensions.json
+.idea
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Local scratch / verification output
+__pycache__/
+*.pyc
+.taste-skill/
+shots/

@@ -1,0 +1,280 @@
+{
+  "title": "NTRCA Preliminary Syllabus",
+  "source": "Official NTRCA preliminary syllabus — topic list supplied by the candidate from the published syllabus for School, School-2 and College levels (19th NTRCA circular).",
+  "variants": {
+    "school": {
+      "note": "School and School-2 share this topic list. 100 marks: Bangla 25, English 25, General Mathematics 25, General Knowledge 25.",
+      "subjects": [
+        {
+          "id": "bangla",
+          "name": "Bangla",
+          "nameBn": "বাংলা",
+          "chapters": [
+            {
+              "name": "ব্যাকরণ ও প্রয়োগ",
+              "topics": [
+                "ভাষারীতি ও বিরাম চিহ্নের ব্যবহার",
+                "বাগধারা ও বাগবিধি",
+                "ভুল সংশোধন বা শুদ্ধিকরণ",
+                "যথার্থ অনুবাদ",
+                "সন্ধি বিচ্ছেদ",
+                "কারক ও বিভক্তি",
+                "সমাস ও প্রত্যয়",
+                "সমার্থক ও বিপরীতার্থক শব্দ",
+                "বাক্য সংকোচন",
+                "লিঙ্গ পরিবর্তন"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "english",
+          "name": "English",
+          "chapters": [
+            {
+              "name": "Grammar, composition and vocabulary",
+              "topics": [
+                "Completing Sentences",
+                "Translation from Bengali to English",
+                "Change of Parts of Speech",
+                "Right Forms of Verbs",
+                "Fill in the Blanks with Appropriate Words",
+                "Transformation of Sentences",
+                "Synonyms and Antonyms",
+                "Idioms and Phrases"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "mathematics",
+          "name": "General Mathematics",
+          "nameBn": "সাধারণ গণিত",
+          "chapters": [
+            {
+              "name": "Arithmetic",
+              "topics": [
+                "Average",
+                "LCM",
+                "GCD",
+                "Unitary Method",
+                "Percentage",
+                "Interest",
+                "Profit and Loss",
+                "Ratio and Proportion"
+              ]
+            },
+            {
+              "name": "Algebra",
+              "topics": [
+                "Factorization",
+                "Algebraic Identities",
+                "Applications of Algebraic Formulas",
+                "Algebraic GCD",
+                "Algebraic Problem Solving",
+                "Indices",
+                "Logarithms"
+              ]
+            },
+            {
+              "name": "Geometry",
+              "topics": ["Lines", "Angles", "Triangles", "Quadrilaterals", "Area", "Circles"]
+            }
+          ]
+        },
+        {
+          "id": "general-knowledge",
+          "name": "General Knowledge",
+          "nameBn": "সাধারণ জ্ঞান",
+          "chapters": [
+            {
+              "name": "Bangladesh Affairs",
+              "topics": [
+                "Geography of Bangladesh",
+                "Climate",
+                "Environment",
+                "History",
+                "Language Movement",
+                "Liberation War",
+                "Civilization and Culture",
+                "Economy",
+                "Natural Resources",
+                "Agriculture",
+                "Industry",
+                "Communication",
+                "Society",
+                "Demography",
+                "State and Citizenship",
+                "Government and Politics",
+                "Public Policies",
+                "Human Resource Development"
+              ]
+            },
+            {
+              "name": "International Affairs",
+              "topics": [
+                "World Geography",
+                "Climate Change",
+                "Natural Disasters",
+                "Renewable Energy",
+                "United Nations",
+                "Regional Organizations",
+                "Economic Organizations",
+                "International Awards",
+                "International Currency",
+                "International Politics",
+                "International Relations",
+                "Current Affairs"
+              ]
+            },
+            {
+              "name": "Science and Technology",
+              "topics": [
+                "Basic Physics",
+                "Basic Chemistry",
+                "Basic Biology",
+                "Health and Medicine",
+                "ICT",
+                "Common Diseases",
+                "Environmental Science"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "college": {
+      "note": "College level has its own topic list. Bangla adds title selection and practical grammar; English shifts to composition, articles and title identification; Mathematics adds Mensuration and Trigonometry. Do not apply School topics here.",
+      "subjects": [
+        {
+          "id": "bangla",
+          "name": "Bangla",
+          "nameBn": "বাংলা",
+          "chapters": [
+            {
+              "name": "ব্যাকরণ",
+              "topics": [
+                "ভাষারীতি ও বিরাম চিহ্নের ব্যবহার",
+                "বাগধারা ও বাগবিধি",
+                "ভুল সংশোধন বা শুদ্ধিকরণ",
+                "সন্ধি বিচ্ছেদ",
+                "কারক ও বিভক্তি",
+                "সমাস",
+                "প্রত্যয় বিন্যাস",
+                "সমার্থক ও বিপরীতার্থক শব্দ"
+              ]
+            },
+            {
+              "name": "প্রয়োগ",
+              "topics": ["যথার্থ অনুবাদ ও শিরোনাম নির্বাচন", "প্রায়োগিক ব্যাকরণ"]
+            }
+          ]
+        },
+        {
+          "id": "english",
+          "name": "English",
+          "chapters": [
+            {
+              "name": "Grammar and composition",
+              "topics": [
+                "Errors in composition",
+                "Fill in the blanks with appropriate prepositions",
+                "Uses of the article and verbs",
+                "Identifying appropriate translation from Bengali to English",
+                "Identifying an appropriate title from the story or article",
+                "Transformation of sentences",
+                "Synonyms and antonyms",
+                "Completing sentences",
+                "Idioms and phrases"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "mathematics",
+          "name": "General Mathematics",
+          "nameBn": "সাধারণ গণিত",
+          "chapters": [
+            {
+              "name": "পাটিগণিত",
+              "topics": [
+                "গড়",
+                "ঐকিক নিয়ম",
+                "লসাগু",
+                "গসাগু",
+                "শতকরা",
+                "সুদকষা",
+                "লাভ-ক্ষতি",
+                "অনুপাত ও সমানুপাত"
+              ]
+            },
+            {
+              "name": "বীজগণিত",
+              "topics": [
+                "উৎপাদক",
+                "বীজগাণিতিক সূত্রাবলি",
+                "সূত্রের প্রয়োগ",
+                "বীজগাণিতিক গসাগু",
+                "বীজগাণিতিক সমস্যা সমাধান",
+                "সূচক",
+                "লগারিদম"
+              ]
+            },
+            {
+              "name": "জ্যামিতি",
+              "topics": ["পরিমিতি", "ত্রিকোণমিতি"]
+            }
+          ]
+        },
+        {
+          "id": "general-knowledge",
+          "name": "General Knowledge",
+          "nameBn": "সাধারণ জ্ঞান",
+          "chapters": [
+            {
+              "name": "বাংলাদেশ",
+              "topics": [
+                "ভূপ্রকৃতি ও জলবায়ু",
+                "পরিবেশ",
+                "ইতিহাস, ভাষা আন্দোলন ও মুক্তিযুদ্ধ",
+                "সভ্যতা ও সংস্কৃতি",
+                "অর্থনীতি",
+                "সম্পদ (বন, কৃষি, শিল্প, পানি)",
+                "যোগাযোগ ব্যবস্থা",
+                "সমাজ জীবন ও জনমিতি",
+                "রাষ্ট্র ও নাগরিকতা",
+                "সরকার ও রাজনীতি",
+                "পরিকল্পনা ও কর্মসূচি"
+              ]
+            },
+            {
+              "name": "আন্তর্জাতিক",
+              "topics": [
+                "বিশ্ব ভৌগোলিক পরিচিতি",
+                "জলবায়ু পরিবর্তন ও দুর্যোগ",
+                "নবায়নযোগ্য জ্বালানি",
+                "জাতিসংঘ",
+                "আঞ্চলিক ও অর্থনৈতিক সংস্থা",
+                "আন্তর্জাতিক পুরস্কার ও মুদ্রা",
+                "আন্তর্জাতিক রাজনীতি ও সম্পর্ক",
+                "চলতি ঘটনাবলি"
+              ]
+            },
+            {
+              "name": "বিজ্ঞান ও প্রযুক্তি",
+              "topics": [
+                "মৌলিক পদার্থবিজ্ঞান",
+                "মৌলিক রসায়ন",
+                "মৌলিক জীববিজ্ঞান",
+                "স্বাস্থ্য ও চিকিৎসা",
+                "তথ্য ও যোগাযোগ প্রযুক্তি",
+                "রোগব্যাধি",
+                "পরিবেশ বিজ্ঞান"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

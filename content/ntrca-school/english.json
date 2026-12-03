@@ -1,0 +1,185 @@
+{
+  "scope": "ntrca",
+  "track": "ntrca-school",
+  "subject": "english",
+  "title": "NTRCA School — English learning material",
+  "note": "Short study notes written for this app from the cited references; each note carries its source.",
+  "topics": [
+    {
+      "topic": "english-c1-t1",
+      "materials": [
+        {
+          "id": "ntrca-english-c1t1-note",
+          "kind": "note",
+          "title": "Completing Sentences",
+          "summary": "Common patterns — if, so…that, too…to, no sooner…than, high time — with exam tips.",
+          "content": "## কী চায়\nA sentence is cut in half; you complete it so grammar and meaning fit the given part. Never rewrite the given half.\n\n## Common patterns\n- **If / unless:** If I had studied harder, I would have passed.\n- **so … that:** He is so weak that he cannot walk.\n- **too … to:** He is too weak to walk.\n- **no sooner … than:** No sooner had we reached the station than the train left.\n- **It is high time + past:** It is high time we changed our habits.\n- **since / as / because:** Since it was raining, we stayed indoors.\n- **would rather + base verb:** I would rather stay at home.\n\n## পরীক্ষার কৌশল\nপ্রথমে দেখুন বাক্যের অর্ধেক কোন tense-এ আছে; দ্বিতীয়ার্ধের tense, subject ও connector মিলিয়ে লিখুন। Connector দেওয়া থাকলে শুধু সঠিক structure বসান।",
+          "source_name": "BanglaStudent — Completing Sentence",
+          "source_url": "https://www.banglastudent.com/public/college/post/COMPLETING-SENTENCE"
+        },
+        {
+          "id": "ntrca-english-c1t1-link1",
+          "kind": "link",
+          "title": "English grammar reference",
+          "summary": "EnglishClub — clauses, conditionals and sentence structure.",
+          "source_name": "EnglishClub",
+          "source_url": "https://www.englishclub.com/grammar/"
+        }
+      ]
+    },
+    {
+      "topic": "english-c1-t2",
+      "materials": [
+        {
+          "id": "ntrca-english-c1t2-note",
+          "kind": "note",
+          "title": "Translation from Bengali to English",
+          "summary": "ভাব আগে, শব্দ পরে — tense, article, preposition ও idiom-এর ফাঁদ।",
+          "content": "## ভাব আগে, শব্দ পরে\nTranslate the meaning, not the words. Bengali word order (কর্তা + কর্ম + ক্রিয়া) differs from English.\n- আমি কাল থেকে অসুস্থ। → I have been ill since yesterday.\n- সততাই সর্বোৎকৃষ্ট পন্থা। → Honesty is the best policy.\n- সে প্রতিদিন স্কুলে যায়। → He goes to school every day.\n\n## যেসব ফাঁদে ভুল হয়\n- **Tense:** বাংলায় কাল স্পষ্ট না থাকলেও ইংরেজিতে tense বেছে নিতে হয়।\n- **Article:** countable singular-এ a/an/the প্রায়ই দরকার।\n- **Preposition:** «নির্ভর করে» → depends **on**; «ভালো» → good **at**।\n- **Idiom:** «অগ্নিপরীক্ষা» শব্দে-শব্দে নয় — a trial by fire।\n\n## যাচাই\nঅনুবাদ শেষে মূল বাক্যের সঙ্গে মিলিয়ে দেখুন: কোনো তথ্য বাদ পড়েনি, বাড়েনি।",
+          "source_name": "Grammar BD — Translation",
+          "source_url": "https://grammar.bd/translation-in-bangla/"
+        },
+        {
+          "id": "ntrca-english-c1t2-link1",
+          "kind": "link",
+          "title": "বঙ্গানুবাদ করার নিয়ম ও উদাহরণ",
+          "summary": "অনন্য-বাংলা — অনুবাদের নিয়ম।",
+          "source_name": "অনন্য-বাংলা",
+          "source_url": "https://ananyabangla.blogspot.com/2020/08/banganubad-karar-niyom.html"
+        }
+      ]
+    },
+    {
+      "topic": "english-c1-t3",
+      "materials": [
+        {
+          "id": "ntrca-english-c1t3-note",
+          "kind": "note",
+          "title": "Change of Parts of Speech",
+          "summary": "Noun → verb → adjective → adverb chains and the suffixes that signal them.",
+          "content": "## রূপ বদল, অর্থ এক\n- beauty → beautify → beautiful → beautifully\n- success → succeed → successful → successfully\n- strength → strengthen → strong → strongly\n- danger → endanger → dangerous → dangerously\n\n## Suffix-এর সংকেত\n- **noun:** -ness, -ment, -tion, -ity, -ance\n- **verb:** -en, -ify, -ise / -ize\n- **adjective:** -ful, -less, -ous, -ive, -al\n- **adverb:** -ly\n\n## কৌশল\nবাক্যে শব্দটি কোন পদের জায়গায় বসছে দেখুন: subject/object হলে noun, ক্রিয়া হলে verb, noun-এর আগে হলে adjective, verb বা adjective-কে বাড়িয়ে দিলে adverb। Tense ও number মিলিয়ে দিতে ভুলবেন না।",
+          "source_name": "Grammar BD — Parts of Speech",
+          "source_url": "https://grammar.bd/parts-of-speech-in-bangla/"
+        },
+        {
+          "id": "ntrca-english-c1t3-link1",
+          "kind": "link",
+          "title": "Part of speech — Wikipedia",
+          "summary": "আটটি পদ ও তাদের সংজ্ঞা।",
+          "source_name": "Wikipedia",
+          "source_url": "https://en.wikipedia.org/wiki/Part_of_speech"
+        }
+      ]
+    },
+    {
+      "topic": "english-c1-t4",
+      "materials": [
+        {
+          "id": "ntrca-english-c1t4-note",
+          "kind": "note",
+          "title": "Right Forms of Verbs",
+          "summary": "Seven rules that cover most exam items, with traps.",
+          "content": "## মূল নিয়ম\n- Present indefinite, 3rd person singular → verb + s: He **goes** to school.\n- Universal truth → present: The earth **moves** round the sun.\n- to / modal (can, may, must, should) → base form: He can **swim**.\n- since / for + present perfect: I **have lived** here since 2010.\n- had + past participle (আগের কাজ): He **had left** before I came.\n- It is high time + past: It is high time we **changed**.\n- enjoy / avoid / mind / look forward to + V-ing: I enjoy **reading**.\n\n## ফাঁদ\nPassive হলে be + V3: The letter **was written**. Subject দেখে number ঠিক করুন—একবচন subject-এ s, বহুবচনে নয়।",
+          "source_name": "Teachers Portal — Right Form of Verbs (PDF)",
+          "source_url": "https://teachers.gov.bd/shared/contents/2022/November/27/publication/file_3391_1669566641.pdf"
+        },
+        {
+          "id": "ntrca-english-c1t4-link1",
+          "kind": "link",
+          "title": "Right form of verb — all rules",
+          "summary": "itmona — নিয়ম ও প্রশ্ন সমাধান।",
+          "source_name": "itmona",
+          "source_url": "https://itmona.com/bangla-verb-a-to-z-rule-pdf-download/"
+        }
+      ]
+    },
+    {
+      "topic": "english-c1-t5",
+      "materials": [
+        {
+          "id": "ntrca-english-c1t5-note",
+          "kind": "note",
+          "title": "Fill in the Blanks with Appropriate Words",
+          "summary": "Function words, articles, prepositions, conjunctions and common collocations.",
+          "content": "## কী বসে\nUsually a function word — article, preposition, conjunction, pronoun, modal or quantifier.\n- **Articles:** a/an (sound অনুযায়ী), the (নির্দিষ্ট/অদ্বিতীয়) — an hour, a university, the Padma.\n- **Prepositions:** depend **on**, good **at**, afraid **of**, interested **in**, composed **of**, responsible **for**.\n- **Conjunctions:** and, but, or, because, although, while, unless.\n- **Quantifiers:** much (অগণন), many (গণন), few/a few, little/a little.\n\n## কৌশল\nশূন্যস্থানের দুই পাশের শব্দ পড়ে দেখুন সম্পর্কটা কী — কারণ, বিপরীত, সময়, স্থান নাকি পরিমাণ। Collocation মুখস্থ থাকলে উত্তর দ্রুত হয়।",
+          "source_name": "EnglishClub — Prepositions",
+          "source_url": "https://www.englishclub.com/grammar/prepositions/"
+        },
+        {
+          "id": "ntrca-english-c1t5-link1",
+          "kind": "link",
+          "title": "Grammar guide — Satt Academy",
+          "summary": "বাংলায় ব্যাখ্যাসহ ইংরেজি ব্যাকরণ পাঠ।",
+          "source_name": "Satt Academy",
+          "source_url": "https://sattacademy.com/guide"
+        }
+      ]
+    },
+    {
+      "topic": "english-c1-t6",
+      "materials": [
+        {
+          "id": "ntrca-english-c1t6-note",
+          "kind": "note",
+          "title": "Transformation of Sentences",
+          "summary": "Affirmative/negative, simple/complex/compound, voice and degree — meaning intact.",
+          "content": "## অর্থ অটুট, গঠন বদল\n- **Affirmative ↔ negative:** He is honest → He is **not dishonest**.\n- **Simple ↔ complex ↔ compound:** He is too weak to walk → He is **so weak that** he cannot walk.\n- **Active ↔ passive:** He wrote the letter → The letter **was written** by him.\n- **Degree:** Rahim is taller than Karim → Karim is **not as tall as** Rahim.\n- **Assertive ↔ interrogative:** Everybody loves flowers → **Who does not** love flowers?\n\n## মনে রাখুন\nNegation জোড়া লাগালে অর্থ একই থাকে (not + opposite word)। Transformation-এ অর্থ বদলালে উত্তর ভুল—শেষে মূল বাক্যের সঙ্গে মিলিয়ে নিন।",
+          "source_name": "Courstika — Transformation of Sentences",
+          "source_url": "https://courstika.com/transformation-of-sentences-rules-in-bangla-pdf/"
+        },
+        {
+          "id": "ntrca-english-c1t6-link1",
+          "kind": "link",
+          "title": "Transformation of Sentence — নিয়ম ও উদাহরণ",
+          "summary": "Grammar BD — বাংলায় ব্যাখ্যা।",
+          "source_name": "Grammar BD",
+          "source_url": "https://grammar.bd/transformation-of-sentence-in-bangla/"
+        }
+      ]
+    },
+    {
+      "topic": "english-c1-t7",
+      "materials": [
+        {
+          "id": "ntrca-english-c1t7-note",
+          "kind": "note",
+          "title": "Synonyms and Antonyms",
+          "summary": "Word pairs with opposites, and how to remember them.",
+          "content": "## Synonym (সমার্থক)\nbenevolent — kind; candid — frank; diligent — industrious; frugal — thrifty; lucid — clear; novice — beginner; abandon — forsake.\n\n## Antonym (বিপরীত)\nbenevolent ↔ cruel; candid ↔ evasive; diligent ↔ lazy; frugal ↔ extravagant; lucid ↔ obscure; novice ↔ expert.\n\n## কৌশল\nশব্দটি একা মুখস্থ না করে **একটি বাক্যে** মনে রাখুন: «A frugal man spends little.» পরীক্ষায় context দেখে সবচেয়ে কাছের অর্থটি বেছে নিন—synonym সবসময় হুবহু এক নয়।",
+          "source_name": "Grammar BD — Synonyms & Antonyms",
+          "source_url": "https://grammar.bd/synonyms-and-antonyms-in-bangla/"
+        },
+        {
+          "id": "ntrca-english-c1t7-link1",
+          "kind": "link",
+          "title": "Thesaurus",
+          "summary": "যেকোনো শব্দের সমার্থক ও বিপরীত শব্দ খুঁজতে।",
+          "source_name": "Thesaurus.com",
+          "source_url": "https://www.thesaurus.com/"
+        }
+      ]
+    },
+    {
+      "topic": "english-c1-t8",
+      "materials": [
+        {
+          "id": "ntrca-english-c1t8-note",
+          "kind": "note",
+          "title": "Idioms and Phrases",
+          "summary": "Eight high-frequency idioms with Bangla meaning.",
+          "content": "## অর্থ আক্ষরিক নয়\n- **a bolt from the blue** — আকস্মিক বিপদ\n- **beat about the bush** — ঘুরিয়ে বলা\n- **in black and white** — লিখিতভাবে\n- **a white elephant** — ব্যয়বহুল কিন্তু অকেজো\n- **make both ends meet** — আয় দিয়ে চালানো\n- **once in a blue moon** — কদাচিৎ\n- **take to one's heels** — পালিয়ে যাওয়া\n- **at daggers drawn** — ভয়ানক শত্রুতা\n\n## কৌশল\nIdiom-এ শব্দের আক্ষরিক অর্থ ধরবেন না। বাংলা অর্থ জানলে প্রশ্ন দুই ভাষাতেই সহজ হয়; সপ্তাহে ১০টি করে ধরে বাক্যে প্রয়োগ করুন।",
+          "source_name": "W3 Classroom — Phrase and Idioms",
+          "source_url": "https://www.w3classroom.com/2023/10/phrases-and-idioms.html"
+        },
+        {
+          "id": "ntrca-english-c1t8-link1",
+          "kind": "link",
+          "title": "230+ English idioms with Bangla meaning",
+          "summary": "Bangla Quiz — PDF তালিকা।",
+          "source_name": "Bangla Quiz",
+          "source_url": "https://www.banglaquiz.in/2021/08/01/english-idioms-and-phrases-with-bangla-meaning-pdf/"
+        }
+      ]
+    }
+  ]
+}

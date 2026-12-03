@@ -1,0 +1,95 @@
+{
+  "generatedAt": "2026-11-05T16:22:13.004Z",
+  "sources": {
+    "bcs": {
+      "dataset": "SangbitDas/bcs-dataset",
+      "url": "https://github.com/SangbitDas/bcs-dataset",
+      "file": "bcs_preliminary_question_bank.json",
+      "license": "Question data © original publisher (uttoron.academy / PSC). DATA_LICENSE.md permits personal, non-commercial study with attribution; not redistributable as a product."
+    },
+    "ntrca": {
+      "dataset": "shemolroy/ntrc-questionsbank",
+      "url": "https://github.com/shemolroy/ntrc-questionsbank",
+      "file": "src/data/{school,school-2,college}/questions.json",
+      "license": "No license file in repository. Treated as personal-use only; do not redistribute this data."
+    },
+    "taxonomy": {
+      "dataset": "9thgradeai/9th-grade-ai-next",
+      "url": "https://github.com/9thgradeai/9th-grade-ai-next",
+      "file": "database/data/taxonomy.json",
+      "license": "MIT"
+    }
+  },
+  "bcs": {
+    "files": 41,
+    "questions": 5350,
+    "rejected": [],
+    "flags": {
+      "image-question": 766,
+      "duplicate": 154,
+      "answer-conflict": 71,
+      "empty-question-text": 37,
+      "missing-answer": 8,
+      "missing-explanation": 2
+    },
+    "images": {
+      "copied": true,
+      "files": 808
+    }
+  },
+  "ntrca": {
+    "files": 30,
+    "questions": 3000,
+    "rejected": [],
+    "flags": {
+      "duplicate": 186,
+      "answer-conflict": 64,
+      "missing-answer": 3
+    }
+  },
+  "duplicates": {
+    "groups": 261,
+    "questions": 340,
+    "byDataset": {
+      "BCS": 154,
+      "NTRCA": 186
+    }
+  },
+  "unclassified": {
+    "topics": 0,
+    "questions": 8350
+  },
+  "skippedRecords": [],
+  "counts": {
+    "total": 8350,
+    "bcs": 5350,
+    "ntrca": 3000
+  },
+  "tracks": [
+    {
+      "id": "bcs",
+      "questions": 5350
+    },
+    {
+      "id": "ntrca-school",
+      "questions": 900
+    },
+    {
+      "id": "ntrca-school2",
+      "questions": 900
+    },
+    {
+      "id": "ntrca-college",
+      "questions": 1200
+    }
+  ],
+  "exams": {
+    "bcs": 41,
+    "ntrca": 30
+  },
+  "topicClassification": {
+    "classified": 0,
+    "unclassified": 8350,
+    "note": "Neither source classifies questions below subject level; topic stays null and is reported as unclassified."
+  }
+}

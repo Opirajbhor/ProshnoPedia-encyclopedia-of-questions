@@ -1,0 +1,191 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:is(.dark *));
+
+:root {
+  --radius: 0.75rem;
+
+  /* Light grey canvas, white surfaces — the reference admin shell. */
+  --background: oklch(0.972 0.004 258);
+  --foreground: oklch(0.22 0.02 260);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.22 0.02 260);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.22 0.02 260);
+
+  --primary: oklch(0.45 0.14 262);
+  --primary-foreground: oklch(0.99 0.002 250);
+  --secondary: oklch(0.965 0.006 255);
+  --secondary-foreground: oklch(0.3 0.03 258);
+  --muted: oklch(0.966 0.005 255);
+  --muted-foreground: oklch(0.53 0.017 258);
+  --accent: oklch(0.955 0.012 255);
+  --accent-foreground: oklch(0.28 0.03 258);
+  --destructive: oklch(0.56 0.19 22);
+  --destructive-foreground: oklch(0.985 0.002 250);
+  --border: oklch(0.915 0.007 255);
+  --input: oklch(0.9 0.008 255);
+  --ring: oklch(0.45 0.14 262);
+
+  --success: oklch(0.57 0.15 154);
+  --success-foreground: oklch(0.99 0.002 250);
+  --warning: oklch(0.66 0.14 75);
+  --warning-foreground: oklch(0.24 0.03 60);
+  --info: oklch(0.55 0.11 235);
+
+  --chart-1: oklch(0.45 0.14 262);
+  --chart-2: oklch(0.57 0.15 154);
+  --chart-3: oklch(0.66 0.14 75);
+  --chart-4: oklch(0.56 0.19 22);
+  --chart-5: oklch(0.55 0.11 235);
+
+  /* Deep navy rail in both themes. */
+  --sidebar: oklch(0.245 0.05 266);
+  --sidebar-foreground: oklch(0.9 0.012 262);
+  --sidebar-muted: oklch(0.68 0.025 262);
+  --sidebar-accent: oklch(0.33 0.062 266);
+  --sidebar-border: oklch(0.31 0.045 266);
+  --sidebar-primary: oklch(0.76 0.14 258);
+}
+
+.dark {
+  --background: oklch(0.185 0.014 258);
+  --foreground: oklch(0.955 0.004 250);
+  --card: oklch(0.225 0.016 258);
+  --card-foreground: oklch(0.955 0.004 250);
+  --popover: oklch(0.235 0.016 258);
+  --popover-foreground: oklch(0.955 0.004 250);
+
+  --primary: oklch(0.72 0.12 255);
+  --primary-foreground: oklch(0.19 0.02 258);
+  --secondary: oklch(0.28 0.018 258);
+  --secondary-foreground: oklch(0.94 0.004 250);
+  --muted: oklch(0.27 0.016 258);
+  --muted-foreground: oklch(0.71 0.014 255);
+  --accent: oklch(0.29 0.02 258);
+  --accent-foreground: oklch(0.95 0.004 250);
+  --destructive: oklch(0.66 0.17 22);
+  --destructive-foreground: oklch(0.19 0.02 258);
+  --border: oklch(0.31 0.016 258);
+  --input: oklch(0.33 0.016 258);
+  --ring: oklch(0.72 0.12 255);
+
+  --success: oklch(0.7 0.14 155);
+  --success-foreground: oklch(0.19 0.02 258);
+  --warning: oklch(0.76 0.13 75);
+  --warning-foreground: oklch(0.22 0.02 60);
+  --info: oklch(0.7 0.1 235);
+
+  --chart-1: oklch(0.72 0.12 255);
+  --chart-2: oklch(0.7 0.14 155);
+  --chart-3: oklch(0.76 0.13 75);
+  --chart-4: oklch(0.66 0.17 22);
+  --chart-5: oklch(0.7 0.1 235);
+
+  --sidebar: oklch(0.2 0.042 266);
+  --sidebar-foreground: oklch(0.9 0.012 262);
+  --sidebar-muted: oklch(0.66 0.025 262);
+  --sidebar-accent: oklch(0.28 0.05 266);
+  --sidebar-border: oklch(0.27 0.04 266);
+  --sidebar-primary: oklch(0.78 0.13 256);
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-info: var(--info);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-muted: var(--sidebar-muted);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-primary: var(--sidebar-primary);
+
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+
+  /* One knob for the app's airiness: every pad, gap and control height is spacing-based. */
+  --spacing: 0.27rem;
+
+  --shadow-card: 0 1px 2px 0 oklch(0.2 0.03 260 / 0.05);
+  --shadow-raised: 0 6px 16px -6px oklch(0.2 0.03 260 / 0.18);
+
+  --font-sans: "Inter", "Noto Sans Bengali", "Hind Siliguri", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-bangla: "Noto Sans Bengali", "Hind Siliguri", "Nirmala UI", "Vrinda", sans-serif;
+  --font-mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+    /* One knob for the app's reading size: every rem-based size, pad, gap and radius follows it. */
+    font-size: 106.25%;
+  }
+
+  body {
+    @apply bg-background text-foreground;
+    font-family: var(--font-sans);
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Bangla text needs a slightly taller line box to stay comfortable. */
+  .bn,
+  [lang="bn"] {
+    font-family: var(--font-bangla);
+    line-height: 1.8;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    @apply text-foreground font-semibold tracking-tight;
+  }
+
+  ::selection {
+    @apply bg-primary/15;
+  }
+
+  /* Thin, unobtrusive scrollbars for long study lists. */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--border) transparent;
+  }
+}
+
+@utility tabular {
+  font-variant-numeric: tabular-nums;
+}
