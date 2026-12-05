@@ -271,7 +271,7 @@ function Editor() {
                 <LayersIcon className="size-4" />
                 {dialog.kind === "chapter" ? "অধ্যায়" : dialog.kind === "new-topic" ? "নতুন টপিক" : "টপিক সম্পাদনা"}
               </DialogTitle>
-              <DialogDescription>নাম এবং ক্রম (position) দিন।</DialogDescription>
+              <DialogDescription>নাম এবং ক্রম দিন।</DialogDescription>
             </DialogHeader>
             <div className="space-y-3">
               <div className="space-y-1.5">

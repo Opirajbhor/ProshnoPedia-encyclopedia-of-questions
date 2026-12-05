@@ -1,5 +1,5 @@
-import { CheckIcon, FileUpIcon, UploadIcon, XIcon } from "lucide-react"
-import { useState } from "react"
+import { CheckIcon, DownloadIcon, FileUpIcon, UploadIcon, XIcon } from "lucide-react"
+import { useEffect, useState } from "react"
 
 import { AdminGate } from "@/components/admin/admin-gate"
 import { PageHeader } from "@/components/common/page-header"
@@ -10,9 +10,67 @@ import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { createAdminRepository, describeWriteError, type AdminQuestionDraft } from "@/lib/admin/repo"
 import { parseBulkFile, splitDuplicates, type ParsedQuestionRow, type RejectedRow } from "@/lib/admin/transfer"
-import { fetchQuestionFingerprints } from "@/lib/data/dataset"
+import { fetchExamSets, fetchQuestionFingerprints } from "@/lib/data/dataset"
 import { useApp, useAppData } from "@/lib/state/app-context"
 import type { ExamTrackId } from "@/lib/types"
+import { toBanglaDigits } from "@/lib/utils"
+
+const IMPORT_DEFAULTS_KEY = "prosnopedia.admin.import.defaults"
+
+interface ImportDefaults {
+  trackId?: ExamTrackId
+  subject?: string
+  examSet?: string
+}
+
+function readImportDefaults(): ImportDefaults {
+  try {
+    const raw = window.localStorage.getItem(IMPORT_DEFAULTS_KEY)
+    return raw ? (JSON.parse(raw) as ImportDefaults) : {}
+  } catch {
+    return {}
+  }
+}
+
+function saveFile(name: string, content: string, type: string) {
+  const url = URL.createObjectURL(new Blob([content], { type }))
+  const link = document.createElement("a")
+  link.href = url
+  link.download = name
+  document.body.appendChild(link)
+  link.click()
+  link.remove()
+  URL.revokeObjectURL(url)
+}
+
+/* Exactly the columns the importer reads. Answer may be 0–3, A–D or ক–ঘ. */
+const TEMPLATE_CSV = [
+  "id,question,option1,option2,option3,option4,answer,explanation,track,subject,examSet,year,topic",
+  'bcs-bangla-9001,"‘চর্যাপদ’ কোন শতকে রচিত হয়?",১০ম শতক,১১শ শতক,১২শ শতক,১৩শ শতক,B,চর্যাপদ দশম থেকে দ্বাদশ শতকে রচিত।,bcs,bangla,48th BCS,2025,',
+].join("\n")
+
+const TEMPLATE_JSON = `${JSON.stringify(
+  {
+    questions: [
+      {
+        id: "bcs-bangla-9001",
+        question: "‘চর্যাপদ’ কোন শতকে রচিত হয়?",
+        options: ["১০ম শতক", "১১শ শতক", "১২শ শতক", "১৩শ শতক"],
+        answer: 1,
+        explanation: "চর্যাপদ দশম থেকে দ্বাদশ শতকে রচিত।",
+        track: "bcs",
+        subject: "bangla",
+        examSet: "48th BCS",
+        year: 2025,
+        topic: null,
+        difficulty: "medium",
+        status: "draft",
+      },
+    ],
+  },
+  null,
+  2,
+)}\n`
 
 type RowState = "fresh" | "duplicate-id" | "duplicate-text"
 
@@ -25,14 +83,43 @@ const STATE_LABEL: Record<RowState, string> = {
 function Importer() {
   const data = useAppData()
   const { reload } = useApp()
-  const [trackId, setTrackId] = useState<ExamTrackId>(data.settings.activeTrack)
-  const [subject, setSubject] = useState("bangla")
-  const [examSet, setExamSet] = useState("")
+  const [savedDefaults] = useState(readImportDefaults)
+  const [trackId, setTrackId] = useState<ExamTrackId>(savedDefaults.trackId ?? data.settings.activeTrack)
+  const [subject, setSubject] = useState(savedDefaults.subject ?? "bangla")
+  const [examSet, setExamSet] = useState(savedDefaults.examSet ?? "")
+  const [papers, setPapers] = useState<string[]>([])
   const [parsed, setParsed] = useState<{ rows: ParsedQuestionRow[]; rejected: RejectedRow[] } | null>(null)
   const [states, setStates] = useState<Record<number, RowState>>({})
   const [selected, setSelected] = useState<Set<number>>(new Set())
   const [busy, setBusy] = useState(false)
   const [notice, setNotice] = useState<{ tone: "error" | "info"; text: string } | null>(null)
+
+  /* Last-used defaults persist — a paper left over from another track was a real trap. */
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(
+        IMPORT_DEFAULTS_KEY,
+        JSON.stringify({ trackId, subject, examSet } satisfies ImportDefaults),
+      )
+    } catch {
+      /* private mode: defaults just will not persist */
+    }
+  }, [trackId, subject, examSet])
+
+  /* The paper list always belongs to the selected track. */
+  useEffect(() => {
+    let cancelled = false
+    fetchExamSets(trackId)
+      .then((sets) => {
+        if (!cancelled) setPapers(sets.map((set) => set.title))
+      })
+      .catch(() => {
+        if (!cancelled) setPapers([])
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [trackId])
 
   async function handleFile(file: File) {
     setBusy(true)
@@ -91,7 +178,7 @@ function Importer() {
       await createAdminRepository().refreshCounts()
       setNotice({
         tone: "info",
-        text: `${inserted} টি প্রশ্ন খসড়া (draft) হিসেবে যোগ হয়েছে। প্রশ্ন ব্যবস্থাপনা পাতায় দেখে প্রকাশ করুন।`,
+        text: `${toBanglaDigits(inserted)} টি প্রশ্ন খসড়া হিসেবে যোগ হয়েছে। প্রশ্ন ব্যবস্থাপনা পাতায় দেখে প্রকাশ করুন।`,
       })
       setParsed(null)
       setStates({})
@@ -133,7 +220,15 @@ function Importer() {
           <div className="grid gap-3 sm:grid-cols-3">
             <div className="space-y-1.5">
               <Label>ট্র্যাক</Label>
-              <Select value={trackId} onValueChange={(value) => setTrackId(value as ExamTrackId)}>
+              <Select
+                value={trackId}
+                onValueChange={(value) => {
+                  const next = value as ExamTrackId
+                  setTrackId(next)
+                  /* A paper from another track must never survive the switch. */
+                  setExamSet("")
+                }}
+              >
                 <SelectTrigger>
                   <SelectValue />
                 </SelectTrigger>
@@ -165,11 +260,20 @@ function Importer() {
               <Label htmlFor="import-exam">প্রশ্নপত্র (ফাইলে না থাকলে)</Label>
               <input
                 id="import-exam"
+                list="import-paper-options"
                 value={examSet}
                 onChange={(event) => setExamSet(event.target.value)}
-                placeholder="46th BCS"
+                placeholder="প্রশ্নপত্র বেছে নিন বা লিখুন"
                 className="h-9 w-full rounded-md border bg-background px-3 text-[14.5px]"
               />
+              <datalist id="import-paper-options">
+                {papers.map((title) => (
+                  <option key={title} value={title} />
+                ))}
+              </datalist>
+              <p className="text-[12.5px] text-muted-foreground">
+                {toBanglaDigits(papers.length)} টি প্রশ্নপত্র পাওয়া গেছে এই ট্র্যাকে
+              </p>
             </div>
           </div>
 
@@ -188,6 +292,29 @@ function Importer() {
             />
           </div>
 
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-[13.5px] text-muted-foreground">নমুনা ফাইল নামান:</span>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => saveFile("prosnopedia-template.csv", TEMPLATE_CSV, "text/csv;charset=utf-8")}
+            >
+              <DownloadIcon className="size-3.5" />
+              CSV নমুনা
+            </Button>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => saveFile("prosnopedia-template.json", TEMPLATE_JSON, "application/json")}
+            >
+              <DownloadIcon className="size-3.5" />
+              JSON নমুনা
+            </Button>
+            <span className="text-[12.5px] text-muted-foreground">
+              নমুনায় ঠিক যে কলামগুলো লাগে সেগুলোই আছে — এটাই ভরে পাঠান।
+            </span>
+          </div>
+
           {notice ? (
             <p className={notice.tone === "error" ? "text-[14px] text-destructive" : "text-[14px] text-success"}>
               {notice.text}
@@ -199,17 +326,17 @@ function Importer() {
       {parsed ? (
         <>
           <div className="flex flex-wrap items-center gap-2 text-[14px]">
-            <Badge variant="success">{counts.fresh} নতুন</Badge>
-            <Badge variant="warning">{counts.duplicateText} একই প্রশ্ন আছে</Badge>
-            <Badge variant="destructive">{counts.duplicateId} আইডি আগেই আছে</Badge>
-            <Badge variant="outline">{parsed.rejected.length} বাতিল</Badge>
+            <Badge variant="success">{toBanglaDigits(counts.fresh)} নতুন</Badge>
+            <Badge variant="warning">{toBanglaDigits(counts.duplicateText)} একই প্রশ্ন আছে</Badge>
+            <Badge variant="destructive">{toBanglaDigits(counts.duplicateId)} আইডি আগেই আছে</Badge>
+            <Badge variant="outline">{toBanglaDigits(parsed.rejected.length)} বাতিল</Badge>
             <div className="ml-auto flex items-center gap-2">
               <Button size="sm" variant="outline" onClick={() => setSelected(new Set(parsed.rows.map((row) => row.line)))}>
                 সব নির্বাচন
               </Button>
               <Button size="sm" onClick={() => void commit()} disabled={busy}>
                 <UploadIcon className="size-3.5" />
-                {selected.size} টি আমদানি করুন
+                {toBanglaDigits(selected.size)} টি আমদানি করুন
               </Button>
             </div>
           </div>
@@ -246,7 +373,7 @@ function Importer() {
                           }
                         />
                       </td>
-                      <td className="px-4 py-3 tabular text-muted-foreground">{row.line}</td>
+                      <td className="px-4 py-3 tabular text-muted-foreground">{toBanglaDigits(row.line)}</td>
                       <td className="px-4 py-3">
                         <Badge variant={duplicate ? "warning" : "success"}>
                           {duplicate ? <XIcon className="size-3" /> : <CheckIcon className="size-3" />}
@@ -276,7 +403,7 @@ function Importer() {
               <CardContent className="space-y-1.5 text-[14px]">
                 {parsed.rejected.map((row) => (
                   <p key={`${row.line}-${row.message}`} className="text-muted-foreground">
-                    লাইন {row.line}: {row.message} {row.preview ? `— ${row.preview}` : ""}
+                    লাইন {toBanglaDigits(row.line)}: {row.message} {row.preview ? `— ${row.preview}` : ""}
                   </p>
                 ))}
               </CardContent>

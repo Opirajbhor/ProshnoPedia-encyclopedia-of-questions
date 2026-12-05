@@ -1,5 +1,6 @@
 import { PencilIcon, PlusIcon, SearchIcon, TrashIcon } from "lucide-react"
 import { useCallback, useEffect, useMemo, useState } from "react"
+import { useSearchParams } from "react-router-dom"
 
 import { AdminGate } from "@/components/admin/admin-gate"
 import { EmptyState } from "@/components/common/empty-state"
@@ -7,6 +8,7 @@ import { PageHeader } from "@/components/common/page-header"
 import { ErrorState, LoadingState } from "@/components/common/states"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import { Checkbox } from "@/components/ui/checkbox"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -14,13 +16,20 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Textarea } from "@/components/ui/textarea"
 import { makeRowId } from "@/lib/admin/config"
 import { createAdminRepository, describeWriteError, type AdminQuestionDraft } from "@/lib/admin/repo"
-import { loadTrackQuestions } from "@/lib/data/dataset"
+import { loadAdminTrackQuestions } from "@/lib/data/dataset"
 import { useApp, useAppData } from "@/lib/state/app-context"
 import type { ExamTrackId, Question } from "@/lib/types"
 import { toBanglaDigits } from "@/lib/utils"
 
 const MARKERS = ["ক", "খ", "গ", "ঘ"]
 const PAGE_SIZE = 15
+
+type StatusFilter = "all" | "draft" | "published"
+
+/** Missing status means published — only rows the database marks "draft" are drafts. */
+function isDraft(question: Question): boolean {
+  return question.status === "draft"
+}
 
 function newDraft(trackId: ExamTrackId, subject: string, examSet: string): AdminQuestionDraft {
   return {
@@ -36,6 +45,7 @@ function newDraft(trackId: ExamTrackId, subject: string, examSet: string): Admin
     answer: null,
     explanation: "",
     difficulty: null,
+    status: "draft",
   }
 }
 
@@ -81,7 +91,7 @@ function QuestionForm({ draft, onClose, onSaved }: { draft: AdminQuestionDraft; 
       <DialogHeader>
         <DialogTitle>{isNew ? "নতুন প্রশ্ন" : "প্রশ্ন সম্পাদনা"}</DialogTitle>
         <DialogDescription>
-          আইডি: <span className="font-mono">{form.id}</span> — সংরক্ষণের পর প্রশ্নব্যাংকে দেখা যাবে।
+          আইডি: <span className="font-mono">{form.id}</span> — প্রকাশিত প্রশ্ন প্রশ্নব্যাংকে দেখা যাবে; খসড়া প্রশ্ন শুধু এই প্যানেলে থাকবে।
         </DialogDescription>
       </DialogHeader>
 
@@ -182,7 +192,7 @@ function QuestionForm({ draft, onClose, onSaved }: { draft: AdminQuestionDraft; 
           ))}
         </div>
 
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid gap-3 sm:grid-cols-3">
           <div className="space-y-1.5">
             <Label>সঠিক উত্তর</Label>
             <Select
@@ -223,6 +233,21 @@ function QuestionForm({ draft, onClose, onSaved }: { draft: AdminQuestionDraft; 
               </SelectContent>
             </Select>
           </div>
+          <div className="space-y-1.5">
+            <Label>স্ট্যাটাস</Label>
+            <Select
+              value={form.status ?? "draft"}
+              onValueChange={(value) => setForm((current) => ({ ...current, status: value as "draft" | "published" }))}
+            >
+              <SelectTrigger>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="draft">খসড়া</SelectItem>
+                <SelectItem value="published">প্রকাশিত</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
         </div>
 
         <div className="space-y-1.5">
@@ -255,8 +280,14 @@ function QuestionForm({ draft, onClose, onSaved }: { draft: AdminQuestionDraft; 
 function Editor() {
   const data = useAppData()
   const { reload } = useApp()
+  const [params] = useSearchParams()
   const [trackId, setTrackId] = useState<ExamTrackId>(data.settings.activeTrack)
   const [subject, setSubject] = useState("all")
+  /* The overview "খসড়া" card links here with ?status=draft — preselect the filter on mount. */
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>(() => {
+    const value = params.get("status")
+    return value === "draft" || value === "published" ? value : "all"
+  })
   const [search, setSearch] = useState("")
   const [page, setPage] = useState(0)
   const [questions, setQuestions] = useState<Question[]>([])
@@ -265,21 +296,22 @@ function Editor() {
   const [notice, setNotice] = useState<{ tone: "error" | "info"; text: string } | null>(null)
   const [draft, setDraft] = useState<AdminQuestionDraft | null>(null)
   const [confirmId, setConfirmId] = useState<string | null>(null)
+  const [selected, setSelected] = useState<Set<string>>(new Set())
+  const [bulkBusy, setBulkBusy] = useState(false)
 
   const load = useCallback(async () => {
-    const track = data.manifest.tracks.find((entry) => entry.id === trackId)
-    if (!track) return
     setLoading(true)
     setError(null)
     try {
-      const list = await loadTrackQuestions(track, data.manifest.version)
-      setQuestions(list.slice(0, 1000))
+      /* loadAdminTrackQuestions keeps drafts; learner pages use loadTrackQuestions (published only). */
+      const list = await loadAdminTrackQuestions(trackId)
+      setQuestions(list)
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "প্রশ্ন লোড করা যায়নি")
     } finally {
       setLoading(false)
     }
-  }, [data.manifest.tracks, data.manifest.version, trackId])
+  }, [trackId])
 
   useEffect(() => {
     void load()
@@ -287,23 +319,86 @@ function Editor() {
 
   useEffect(() => {
     setPage(0)
-  }, [subject, search, trackId])
+  }, [subject, search, trackId, statusFilter])
+
+  useEffect(() => {
+    /* Row ids belong to one track; drop the selection when the track changes. */
+    setSelected(new Set())
+  }, [trackId])
 
   const filtered = useMemo(() => {
     const needle = search.trim().toLowerCase()
     return questions.filter((question) => {
       if (subject !== "all" && question.subject !== subject) return false
+      if (statusFilter !== "all" && (isDraft(question) ? "draft" : "published") !== statusFilter) return false
       if (!needle) return true
       return question.question.toLowerCase().includes(needle) || question.id.toLowerCase().includes(needle)
     })
-  }, [questions, search, subject])
+  }, [questions, search, subject, statusFilter])
+
+  const draftCount = useMemo(() => filtered.filter(isDraft).length, [filtered])
 
   const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE))
   const visible = filtered.slice(page * PAGE_SIZE, page * PAGE_SIZE + PAGE_SIZE)
+  const pageIds = visible.map((question) => question.id)
+  const selectedOnPage = pageIds.filter((id) => selected.has(id)).length
+  const headerChecked: boolean | "indeterminate" =
+    selectedOnPage === 0 ? false : selectedOnPage === pageIds.length ? true : "indeterminate"
   const subjectFiltered = useMemo(
     () => data.manifest.subjects.filter((entry) => questions.some((question) => question.subject === entry.id)),
     [data.manifest.subjects, questions],
   )
+
+  function toggleOne(id: string, checked: boolean) {
+    setSelected((current) => {
+      const next = new Set(current)
+      if (checked) next.add(id)
+      else next.delete(id)
+      return next
+    })
+  }
+
+  function togglePage(checked: boolean) {
+    setSelected((current) => {
+      const next = new Set(current)
+      for (const id of pageIds) {
+        if (checked) next.add(id)
+        else next.delete(id)
+      }
+      return next
+    })
+  }
+
+  async function applyStatus(status: "draft" | "published") {
+    if (selected.size === 0) return
+    const ids = Array.from(selected)
+    setBulkBusy(true)
+    setNotice(null)
+    try {
+      await createAdminRepository().setStatus(ids, status)
+      await createAdminRepository().refreshCounts()
+      setSelected(new Set())
+      setNotice({
+        tone: "info",
+        text:
+          status === "published"
+            ? `${toBanglaDigits(ids.length)}টি প্রশ্ন প্রকাশ করা হয়েছে।`
+            : `${toBanglaDigits(ids.length)}টি প্রশ্ন খসড়া করা হয়েছে।`,
+      })
+      await load()
+    } catch (caught) {
+      const message = describeWriteError(caught)
+      setNotice({
+        tone: "error",
+        /* 05_questions_status.sql may not be applied yet — give a plain-language hint. */
+        text: /status/i.test(message)
+          ? "ডেটাবেসে status কলামটি এখনো যোগ করা হয়নি (supabase/05_questions_status.sql চালান)।"
+          : message,
+      })
+    } finally {
+      setBulkBusy(false)
+    }
+  }
 
   async function remove(id: string) {
     setNotice(null)
@@ -324,7 +419,7 @@ function Editor() {
       <PageHeader
         title="প্রশ্ন ব্যবস্থাপনা"
         eyebrow="অ্যাডমিন"
-        description={`${trackId} ট্র্যাকের প্রথম ১০০০ প্রশ্ন দেখানো হচ্ছে — সার্চ ও বিষয় দিয়ে সীমিত করুন।`}
+        description={`${trackId} ট্র্যাকের সব প্রশ্ন (খসড়া সহ) এখানে দেখা যাচ্ছে — সার্চ, বিষয় ও স্ট্যাটাস দিয়ে সীমিত করুন।`}
         actions={
           <Button
             onClick={() => setDraft(newDraft(trackId, subject === "all" ? "bangla" : subject, ""))}
@@ -336,7 +431,7 @@ function Editor() {
         }
       />
 
-      <div className="grid gap-3 rounded-xl border bg-card p-4 shadow-card sm:grid-cols-3">
+      <div className="grid gap-3 rounded-xl border bg-card p-4 shadow-card sm:grid-cols-2 lg:grid-cols-4">
         <Select value={trackId} onValueChange={(value) => setTrackId(value as ExamTrackId)}>
           <SelectTrigger aria-label="ট্র্যাক">
             <SelectValue />
@@ -362,6 +457,16 @@ function Editor() {
             ))}
           </SelectContent>
         </Select>
+        <Select value={statusFilter} onValueChange={(value) => setStatusFilter(value as StatusFilter)}>
+          <SelectTrigger aria-label="স্ট্যাটাস">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">সব</SelectItem>
+            <SelectItem value="draft">খসড়া</SelectItem>
+            <SelectItem value="published">প্রকাশিত</SelectItem>
+          </SelectContent>
+        </Select>
         <div className="relative">
           <SearchIcon className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input
@@ -383,8 +488,39 @@ function Editor() {
       {loading ? <LoadingState label="প্রশ্ন লোড হচ্ছে…" /> : null}
       {error ? <ErrorState message={error} /> : null}
 
+      {!loading && !error && questions.length > 0 ? (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border bg-card px-4 py-3 shadow-card">
+          <div className="text-[13px] tabular text-muted-foreground">
+            {toBanglaDigits(filtered.length)} প্রশ্ন · {toBanglaDigits(draftCount)} খসড়া
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-[13px] text-muted-foreground">
+              {selected.size > 0
+                ? `${toBanglaDigits(selected.size)}টি নির্বাচিত`
+                : "প্রকাশ/খসড়ার জন্য সারি নির্বাচন করুন।"}
+            </span>
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={selected.size === 0 || bulkBusy}
+              onClick={() => void applyStatus("published")}
+            >
+              নির্বাচিত প্রকাশ করুন
+            </Button>
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={selected.size === 0 || bulkBusy}
+              onClick={() => void applyStatus("draft")}
+            >
+              খসড়া করুন
+            </Button>
+          </div>
+        </div>
+      ) : null}
+
       {!loading && !error && filtered.length === 0 ? (
-        <EmptyState icon={SearchIcon} title="কোনো প্রশ্ন পাওয়া যায়নি" description="সার্চ বা বিষয় ফিল্টার বদলে দেখুন।" />
+        <EmptyState icon={SearchIcon} title="কোনো প্রশ্ন পাওয়া যায়নি" description="সার্চ, বিষয় বা স্ট্যাটাস ফিল্টার বদলে দেখুন।" />
       ) : null}
 
       {!loading && !error && filtered.length > 0 ? (
@@ -392,17 +528,32 @@ function Editor() {
           <table className="w-full text-[13.5px]">
             <thead className="bg-muted/50 text-left text-[12.5px] uppercase tracking-[0.05em] text-muted-foreground">
               <tr>
+                <th className="w-10 px-4 py-3 font-medium">
+                  <Checkbox
+                    checked={headerChecked}
+                    onCheckedChange={(value) => togglePage(value === true)}
+                    aria-label="পাতার সব নির্বাচন"
+                  />
+                </th>
                 <th className="px-4 py-3 font-medium">আইডি</th>
                 <th className="px-4 py-3 font-medium">প্রশ্নপত্র</th>
                 <th className="px-4 py-3 font-medium">বিষয়</th>
                 <th className="px-4 py-3 font-medium">প্রশ্ন</th>
                 <th className="px-4 py-3 font-medium">উত্তর</th>
+                <th className="px-4 py-3 font-medium">স্ট্যাটাস</th>
                 <th className="px-4 py-3 text-right font-medium"> </th>
               </tr>
             </thead>
             <tbody>
               {visible.map((question) => (
                 <tr key={question.id} className="border-t align-top">
+                  <td className="px-4 py-3">
+                    <Checkbox
+                      checked={selected.has(question.id)}
+                      onCheckedChange={(value) => toggleOne(question.id, value === true)}
+                      aria-label={`নির্বাচন ${question.id}`}
+                    />
+                  </td>
                   <td className="px-4 py-3 font-mono text-[12.5px] text-muted-foreground">{question.id}</td>
                   <td className="px-4 py-3">
                     {question.examSet}
@@ -426,6 +577,13 @@ function Editor() {
                       <Badge variant="destructive">নেই</Badge>
                     ) : (
                       <span className="bn">{MARKERS[question.answer]}</span>
+                    )}
+                  </td>
+                  <td className="px-4 py-3">
+                    {isDraft(question) ? (
+                      <Badge variant="warning">খসড়া</Badge>
+                    ) : (
+                      <Badge variant="success">প্রকাশিত</Badge>
                     )}
                   </td>
                   <td className="px-4 py-3">
@@ -459,6 +617,8 @@ function Editor() {
                                 answer: question.answer,
                                 explanation: question.explanation,
                                 difficulty: question.difficulty,
+                                /* Preserve the current status so saving never silently republishes. */
+                                status: question.status ?? "published",
                               })
                             }
                           >
@@ -489,7 +649,7 @@ function Editor() {
             পূর্ববর্তী
           </Button>
           <span className="text-[13px] tabular text-muted-foreground">
-            পাতা {page + 1} / {pageCount} · {filtered.length} প্রশ্ন
+            পাতা {toBanglaDigits(page + 1)} / {toBanglaDigits(pageCount)} · {toBanglaDigits(filtered.length)} প্রশ্ন
           </span>
           <Button
             size="sm"

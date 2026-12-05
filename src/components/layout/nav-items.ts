@@ -74,7 +74,7 @@ export const ADMIN_NAV: NavGroup = {
     { to: "/admin/syllabus", label: "সিলেবাস", icon: LayersIcon },
     { to: "/admin/materials", label: "নোট ও লিংক", icon: NotebookPenIcon },
     { to: "/admin/import", label: "বাল্ক আমদানি", icon: FileUpIcon },
-    { to: "/admin/export", label: "एक्सपोर्ट", icon: DownloadIcon },
+    { to: "/admin/export", label: "এক্সপোর্ট", icon: DownloadIcon },
     { to: "/admin/flags", label: "চিহ্নিত প্রশ্ন", icon: FlagIcon },
   ],
 }

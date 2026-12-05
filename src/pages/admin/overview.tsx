@@ -5,8 +5,9 @@ import { AdminGate } from "@/components/admin/admin-gate"
 import { PageHeader } from "@/components/common/page-header"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { useAdminStatus } from "@/lib/admin/use-admin"
-import { fetchExamSets } from "@/lib/data/dataset"
+import { fetchExamSets, fetchQuestionPage, questionStatusAvailable } from "@/lib/data/dataset"
 import { useAppData } from "@/lib/state/app-context"
+import { toBanglaDigits } from "@/lib/utils"
 import { useEffect, useState } from "react"
 
 const SECTIONS = [
@@ -42,7 +43,7 @@ const SECTIONS = [
   },
   {
     to: "/admin/export",
-    title: "एक्सपोर्ट",
+    title: "এক্সপোর্ট",
     description: "প্রশ্নপত্র বা বিষয়ভিত্তিক প্রশ্ন JSON/CSV-এ নামান, সোর্সের সাথে মিলিয়ে দেখুন।",
     icon: DownloadIcon,
   },
@@ -59,11 +60,23 @@ function Overview() {
   const { status } = useAdminStatus()
   /* Paper count comes from exam_sets — summing year arrays undercounted it (56 vs 71). */
   const [paperCount, setPaperCount] = useState<number | null>(null)
+  /* Draft count comes from an admin status filter; null while that query is unavailable. */
+  const [draftCount, setDraftCount] = useState<number | null>(null)
 
   useEffect(() => {
     fetchExamSets(null)
       .then((sets) => setPaperCount(sets.length))
       .catch(() => setPaperCount(null))
+  }, [])
+
+  useEffect(() => {
+    fetchQuestionPage({ includeDrafts: true, status: "draft", page: 0, pageSize: 1 })
+      .then((result) =>
+        /* Without 05_questions_status.sql the status filter cannot apply, and the total would
+           be every question — show "—" instead of a number that is wrong. */
+        setDraftCount(questionStatusAvailable() ? result.total : null),
+      )
+      .catch(() => setDraftCount(null))
   }, [])
 
   const stats = [
@@ -88,6 +101,13 @@ function Overview() {
         <span className="text-muted-foreground">
           নতুন প্রশ্ন যোগ করার পর কাউন্টার নিজে থেকেই হালনাগাদ হয় (refresh_counts)।
         </span>
+        <Link
+          to="/admin/questions?status=draft"
+          className="group inline-flex items-center gap-1 rounded-full bg-warning/15 px-3 py-1 font-medium text-warning transition hover:underline"
+        >
+          খসড়া: {draftCount === null ? "—" : toBanglaDigits(draftCount)}
+          <ArrowRightIcon className="size-3.5 transition-transform group-hover:translate-x-0.5" />
+        </Link>
       </div>
 
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">

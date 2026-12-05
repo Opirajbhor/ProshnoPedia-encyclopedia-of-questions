@@ -47,6 +47,15 @@ pnpm data:materials      # content/**/*.json -> learning_materials
 9. **A learned mark is not practice.** `progress.learned_at` (`supabase/03_learned.sql`) records that an answer
    was read; it must never increment attempts/correct/incorrect, and analytics count only attempted rows.
 
+10. **Drafts are not content.** `questions.status` (`supabase/05_questions_status.sql`) is `draft` or `published`.
+    Learner paths — Practice, Exams, Revision and the Question Bank — read published rows only; drafts are visible
+    solely in the admin panel (`/admin/questions`). New and imported questions default to draft and the owner
+    publishes them in bulk after review. A draft must never be counted in any figure shown to the learner.
+11. **Ordinals come from one function.** Paper titles are hand-typed in the source datasets and several ordinals are
+    wrong (`11st`, `102th`). Reads are repaired by `normalizeExamTitle`, filters match every plausible spelling via
+    `examTitleVariants`, and the stored rows are repaired by `fix_ordinal_suffix` (`supabase/06_fix_ordinals.sql`).
+    Never fix an ordinal in a single component.
+
 ## Conventions
 
 - `@/…` alias; `import type` for types.

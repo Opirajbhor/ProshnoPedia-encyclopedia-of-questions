@@ -10,6 +10,7 @@ import { createAdminRepository, describeWriteError } from "@/lib/admin/repo"
 import { fetchQuestionPage } from "@/lib/data/dataset"
 import { useApp } from "@/lib/state/app-context"
 import type { Question } from "@/lib/types"
+import { toBanglaDigits } from "@/lib/utils"
 
 const FLAG_LABEL: Record<string, string> = {
   "answer-conflict": "উত্তর দ্বিমত",
@@ -74,7 +75,7 @@ function Flags() {
       await createAdminRepository().clearFlags(ids)
       await reload()
       await load()
-      setMessage(`${ids.length} টি প্রশ্ন অনুমোদিত — চিহ্ন মুছে গেছে (উত্তর/ব্যাখ্যা অপরিবর্তিত)`)
+      setMessage(`${toBanglaDigits(ids.length)} টি প্রশ্ন অনুমোদিত — চিহ্ন মুছে গেছে (উত্তর/ব্যাখ্যা অপরিবর্তিত)`)
     } catch (caught) {
       setMessage(describeWriteError(caught))
     } finally {
@@ -103,7 +104,7 @@ function Flags() {
           <div>
             <CardTitle>মোট চিহ্নিত প্রশ্ন</CardTitle>
             <CardDescription className="tabular">
-              {total.toLocaleString("bn-BD")} টি প্রশ্নে কমপক্ষে একটি চিহ্ন আছে
+              {toBanglaDigits(total)} টি প্রশ্নে কমপক্ষে একটি চিহ্ন আছে
             </CardDescription>
           </div>
           <Button size="sm" onClick={() => void approve(rows.map((row) => row.id))} disabled={busy || rows.length === 0}>
@@ -185,7 +186,7 @@ function Flags() {
           {pages > 1 ? (
             <div className="flex items-center justify-between border-t pt-3 text-[14px]">
               <span className="text-muted-foreground tabular">
-                পাতা {page + 1} / {pages}
+                পাতা {toBanglaDigits(page + 1)} / {toBanglaDigits(pages)}
               </span>
               <div className="flex items-center gap-2">
                 <Button size="sm" variant="outline" disabled={page === 0 || busy} onClick={() => setPage((p) => Math.max(0, p - 1))}>

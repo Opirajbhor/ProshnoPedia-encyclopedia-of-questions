@@ -74,7 +74,13 @@ export async function fetchPatterns(): Promise<ExamPattern[]> {
 
 export async function fetchInventory(): Promise<InventoryEntry[]> {
   inventoryPromise ??= rpc<InventoryEntry[]>("get_inventory").then((rows) =>
-    rows.map((row) => ({ ...row, flags: row.flags ?? [] })),
+    rows.map((row) => ({
+      ...row,
+      /* The inventory feeds public paper lists (exam-overview), so repair the
+         ordinal here exactly as mapQuestion does for questions. */
+      examSet: normalizeExamTitle(row.examSet ?? ""),
+      flags: row.flags ?? [],
+    })),
   )
   return inventoryPromise
 }
@@ -220,6 +226,8 @@ export interface QuestionPageRequest {
   topics?: string[]
   /** Admin listings ask for drafts too; everything else hides them. */
   includeDrafts?: boolean
+  /** Admin-only: restrict to one status. Ignored when the column is absent. */
+  status?: "draft" | "published" | null
   flagsOnly?: boolean
   page: number
   pageSize: number
@@ -233,16 +241,49 @@ export interface QuestionPageResult {
 /** False once we learn the status column is absent (05_questions_status.sql not run yet). */
 let statusColumnMissing = false
 
+/** Whether `questions.status` can actually be read yet — guards numbers that would otherwise be wrong. */
+export function questionStatusAvailable(): boolean {
+  return !statusColumnMissing
+}
+
+/**
+ * A stored paper title can predate the ordinal repair (06_fix_ordinals.sql):
+ * the UI shows "11th BCS" while the row still holds "11st BCS". Filter on every
+ * plausible spelling so both states work — the extra variants simply match
+ * nothing once the data is repaired.
+ */
+export function examTitleVariants(title: string): string[] {
+  const match = /^(\d+)(st|nd|rd|th)(.*)$/i.exec(title)
+  if (!match) return [title]
+  const digits = match[1]
+  const rest = match[3]
+  return Array.from(
+    new Set([title, `${digits}st${rest}`, `${digits}nd${rest}`, `${digits}rd${rest}`, `${digits}th${rest}`]),
+  )
+}
+
 export interface QuestionFingerprints {
   ids: Set<string>
   texts: Set<string>
 }
 
+/** The whole track including drafts, for the admin question manager (paged under the hood). */
+export async function loadAdminTrackQuestions(trackId: ExamTrackId): Promise<Question[]> {
+ const all: Question[] = []
+ const pageSize = 1000
+ for (let page = 0; page < 40; page += 1) {
+   const result = await fetchQuestionPage({ trackIds: [trackId], includeDrafts: true, page, pageSize })
+   all.push(...result.rows)
+   if (result.rows.length < pageSize) break
+ }
+ return all
+}
+
 /**
- * Ids + normalised question text for the whole bank (or one track), used by the
- * bulk importer to spot duplicates before anything is written. Text only, so the
- * payload stays small even for BCS.
- */
+* Ids + normalised question text for the whole bank (or one track), used by the
+* bulk importer to spot duplicates before anything is written. Text only, so the
+* payload stays small even for BCS.
+*/
 export async function fetchQuestionFingerprints(trackId?: ExamTrackId | null): Promise<QuestionFingerprints> {
   const client = requireClient()
   const ids = new Set<string>()
@@ -299,10 +340,16 @@ export async function fetchQuestionPage(request: QuestionPageRequest): Promise<Q
       .order("id", { ascending: true })
       .range(from, from + request.pageSize - 1)
 
-    if (withStatus) query = query.eq("status", "published")
+    /* Draft visibility: an explicit status always wins (so an admin can count
+       just the drafts); otherwise drafts are hidden unless the caller asked for
+       them. Skipped entirely while the column is known to be absent. */
+    if (withStatus) {
+      if (request.status) query = query.eq("status", request.status)
+      else if (!request.includeDrafts) query = query.eq("status", "published")
+    }
     if (request.trackIds && request.trackIds.length > 0) query = query.in("track_id", request.trackIds)
     if (request.subject) query = query.eq("subject", request.subject)
-    if (request.examSet) query = query.eq("exam_set", request.examSet)
+    if (request.examSet) query = query.in("exam_set", examTitleVariants(request.examSet))
     if (request.years && request.years.length > 0) query = query.in("year", request.years)
     if (request.flagsOnly) query = query.neq("flags", "{}")
     if (request.ids) query = query.in("id", request.ids)
@@ -320,8 +367,8 @@ export async function fetchQuestionPage(request: QuestionPageRequest): Promise<Q
 
   if (request.ids && request.ids.length === 0) return { rows: [], total: 0 }
 
-  /* Drafts are hidden unless asked for; without 05_questions_status.sql the column is absent. */
-  let { data, error, count } = await build(!request.includeDrafts && !statusColumnMissing)
+  /* Status filtering needs the column; without 05_questions_status.sql it is absent. */
+  let { data, error, count } = await build(!statusColumnMissing)
   if (error && /status/i.test(error.message)) {
     statusColumnMissing = true
     ;({ data, error, count } = await build(false))

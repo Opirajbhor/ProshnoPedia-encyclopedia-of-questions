@@ -18,6 +18,8 @@ It creates: `exams`, `subjects`, `exam_patterns`, `exam_sets`, `questions`, `syl
 | `supabase/02_materials.sql` | `learning_materials` table | topic notes and source links |
 | `supabase/03_learned.sql` | `progress.learned_at` | marking a question learned after reading its answer |
 | `supabase/04_admin.sql` | `admin_users`, `public.is_admin()`, admin write policies | the in-app admin panel (`/admin`) |
+| `supabase/05_questions_status.sql` | `questions.status`, draft-aware counters and RPCs | draft → review → publish workflow |
+| `supabase/06_fix_ordinals.sql` | `public.fix_ordinal_suffix()` + repaired titles | correct "11th BCS", "102nd NTRCA", never "11st"/"102th" |
 
 Until `03` runs the learned mark is simply not saved (the app falls back to the old columns). Until `04`
 runs, every content table stays read-only and the admin panel shows its setup instructions instead of the

@@ -205,7 +205,7 @@ function FiltersPanel(props: FiltersProps) {
       </FilterGroup>
 
       <p className="bn rounded-lg border bg-muted/40 px-2.5 py-2 text-[12.5px] leading-relaxed text-muted-foreground">
-        উৎস ডেটাসেটে প্রশ্নের কঠিনতা (difficulty) দেওয়া নেই, তাই কঠিনতা ফিল্টার নেই।
+        উৎস ডেটাসেটে প্রশ্নের কঠিনতা দেওয়া নেই, তাই কঠিনতা ফিল্টার নেই।
       </p>
     </div>
   )

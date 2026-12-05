@@ -1,5 +1,33 @@
 # CHANGELOG.md
 
+## 0.5.0 — 2026-12-05
+
+### Admin authoring without database access
+
+- Bulk import (`/admin/import`): CSV/JSON files are parsed, validated and checked for duplicates (same id or same
+  question text, including repeats inside one file) against the live bank before anything is saved; a preview table
+  flags each row new / duplicate-id / duplicate-text and only the selected rows are written. Imported rows land as
+  drafts. Downloadable CSV and JSON templates carry the exact columns.
+- Export (`/admin/export`): track / subject / paper scope, flags-only and include-drafts toggles, JSON + CSV download
+  (UTF-8 BOM) with an on-screen preview — one paper per file for comparing against the source datasets.
+- Flag review (`/admin/flags`): every flagged question with its flags, the recorded answer highlighted and an
+  explanation warning; approve clears the flags without touching the source answer, delete asks for confirmation.
+- Import defaults now follow the selected track, persist in `localStorage`, and the paper field lists that track's papers.
+
+### Draft → publish
+
+- `questions.status` (draft/published) with rewrite of the counters and RPCs so drafts never reach practice, exams,
+  analytics, exports or any count. Question Management gained a status column, a status filter, row checkboxes and
+  bulk publish / move-to-draft, plus a "৯০০ প্রশ্ন · ৩৭ খসড়া" count line; the overview links to the draft view.
+
+### Correctness
+
+- Admin paper count now counts `exam_sets` rows (71) instead of summing year arrays (56).
+- The daily goal counted an exam *created*, not questions answered; it counts answered questions, deduplicated.
+- Wrong ordinals ("11st BCS", "102th NTRCA") are repaired on read, in filters and in the stored rows.
+- UI language made consistent: stray Devanagari text removed, English glosses dropped from Bangla labels, and all
+  counts in the new screens render Bangla digits.
+
 ## 0.4.0 — 2026-12-03
 
 ### Renamed to ProsnoPedia

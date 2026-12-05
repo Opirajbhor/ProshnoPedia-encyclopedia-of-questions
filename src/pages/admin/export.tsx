@@ -13,6 +13,7 @@ import { toCsv, toJson, type ExportRow } from "@/lib/admin/transfer"
 import { fetchExamSets, fetchQuestionPage } from "@/lib/data/dataset"
 import { useAppData } from "@/lib/state/app-context"
 import type { ExamTrackId } from "@/lib/types"
+import { toBanglaDigits } from "@/lib/utils"
 
 function download(name: string, content: string, type: string) {
   const blob = new Blob([content], { type })
@@ -81,7 +82,7 @@ function Exporter() {
         if (result.rows.length < pageSize) break
       }
       setRows(collected)
-      setMessage(`${collected.length} টি প্রশ্ন প্রস্তুত — এখন JSON বা CSV নামান।`)
+      setMessage(`${toBanglaDigits(collected.length)} টি প্রশ্ন প্রস্তুত — এখন JSON বা CSV নামান।`)
     } catch (caught) {
       setMessage(caught instanceof Error ? caught.message : "ডেটা আনা যায়নি")
       setRows(null)
@@ -97,7 +98,7 @@ function Exporter() {
   return (
     <div className="space-y-5">
       <PageHeader
-        title="एक्सपोर्ट (Export)"
+        title="এক্সপোর্ট"
         eyebrow="অ্যাডমিন"
         description="প্রশ্নপত্র বা বিষয়ভিত্তিক প্রশ্ন নামিয়ে সোর্স ডেটাসেটের সাথে মিলিয়ে দেখুন কোন প্রশ্ন বাদ পড়েছে।"
       />
@@ -176,11 +177,11 @@ function Exporter() {
           <div className="flex flex-wrap items-center gap-5">
             <label className="flex items-center gap-2 text-[14px]">
               <Switch checked={flagsOnly} onCheckedChange={setFlagsOnly} id="export-flags" />
-              শুধু চিহ্নিত (flagged) প্রশ্ন
+              শুধু চিহ্নিত প্রশ্ন
             </label>
             <label className="flex items-center gap-2 text-[14px]">
               <Switch checked={includeDrafts} onCheckedChange={setIncludeDrafts} id="export-drafts" />
-              খসড়াও (draft) ধরুন
+              খসড়াও ধরুন
             </label>
             <Button size="sm" onClick={() => void collect()} disabled={busy} className="ml-auto">
               {busy ? <Loader2Icon className="size-3.5 animate-spin" /> : <DownloadIcon className="size-3.5" />}
@@ -193,7 +194,7 @@ function Exporter() {
           {rows && rows.length > 0 ? (
             <div className="flex flex-wrap items-center gap-2">
               <Badge variant="outline" className="tabular">
-                {rows.length} প্রশ্ন
+                {toBanglaDigits(rows.length)} প্রশ্ন
               </Badge>
               <Button size="sm" variant="outline" onClick={() => download(`${scopeName}.json`, toJson(rows), "application/json")}>
                 JSON নামান
@@ -229,7 +230,7 @@ function Exporter() {
                   <td className="px-4 py-3 font-mono text-[12.5px] text-muted-foreground">{row.id}</td>
                   <td className="px-4 py-3">
                     {row.examSet}
-                    {row.year ? <span className="text-muted-foreground"> · {row.year}</span> : null}
+                    {row.year ? <span className="text-muted-foreground"> · {toBanglaDigits(row.year)}</span> : null}
                   </td>
                   <td className="px-4 py-3">{row.subject}</td>
                   <td className="max-w-md px-4 py-3">
