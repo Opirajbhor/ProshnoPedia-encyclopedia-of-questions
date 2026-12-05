@@ -2,7 +2,7 @@ import { ArrowRightIcon, BookOpenCheckIcon, BookOpenIcon, CalculatorIcon, FlaskC
 import { Link } from "react-router-dom"
 
 import { Progress } from "@/components/ui/progress"
-import { cn, formatPercent, isBangla } from "@/lib/utils"
+import { cn, formatPercent, isBangla, toBanglaDigits } from "@/lib/utils"
 
 /** Pastel icon tile tones, matching the reference card grid. */
 const TONES = [
@@ -55,7 +55,6 @@ export function SubjectCard({
   const percent = total > 0 ? (practiced / total) * 100 : 0
   const Icon = SUBJECT_ICONS[subjectId] ?? BookOpenIcon
   const displayName = nameBn ?? name
-  const secondary = nameBn ? name : null
 
   return (
     <Link
@@ -73,16 +72,16 @@ export function SubjectCard({
         <p className={cn("truncate text-[16px] font-semibold leading-tight", isBangla(displayName) && "bn")}>
           {displayName}
         </p>
-        {secondary ? <p className="mt-0.5 truncate text-[13px] text-muted-foreground">{secondary}</p> : null}
-        <p className="mt-2.5 text-[13.5px] tabular text-muted-foreground">
-          {practiced} / {total} প্রশ্ন অনুশীলিত · {practiced > 0 ? formatPercent(accuracy) : "—"} সঠিক
+        <p className="bn mt-2.5 text-[13.5px] tabular text-muted-foreground">
+          {toBanglaDigits(practiced)} / {toBanglaDigits(total)} প্রশ্ন অনুশীলিত ·{" "}
+          {practiced > 0 ? toBanglaDigits(formatPercent(accuracy)) : "—"} সঠিক
         </p>
       </div>
 
       <Progress value={percent} className="mt-auto h-1.5" />
 
-      <span className="flex items-center gap-1 text-[13.5px] font-medium text-primary group-hover:underline">
-        প্রশ্ন দেখুন
+      <span className="bn flex items-center gap-1 text-[13.5px] font-medium text-primary group-hover:underline">
+        {toBanglaDigits(Math.round(percent))}% শেষ · প্রশ্ন দেখুন
         <ArrowRightIcon className="size-3.5 transition-transform group-hover:translate-x-0.5" />
       </span>
     </Link>

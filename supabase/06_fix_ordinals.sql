@@ -49,6 +49,36 @@ begin
   return regexp_replace(t, '^\d+(st|nd|rd|th)', value::text || suffix);
 end $$;
 
+-- 0. Source numbering errors: for four NTRCA — School-2 papers the source put a
+--    spurious trailing digit on the exam number (102th/132th/142th/182th are really
+--    the 10th, 13th, 14th and 18th exams). Both the raw source form and the
+--    already-suffix-repaired form are mapped, so this is safe before or after a run.
+create temp table if not exists paper_rename (
+  old_title text primary key,
+  new_title text not null
+) on commit drop;
+delete from paper_rename;
+
+insert into paper_rename (old_title, new_title) values
+  ('102th NTRCA — School-2', '10th NTRCA — School-2'),
+  ('132th NTRCA — School-2', '13th NTRCA — School-2'),
+  ('142th NTRCA — School-2', '14th NTRCA — School-2'),
+  ('182th NTRCA — School-2', '18th NTRCA — School-2'),
+  ('102nd NTRCA — School-2', '10th NTRCA — School-2'),
+  ('132nd NTRCA — School-2', '13th NTRCA — School-2'),
+  ('142nd NTRCA — School-2', '14th NTRCA — School-2'),
+  ('182nd NTRCA — School-2', '18th NTRCA — School-2');
+
+update public.exam_sets e
+   set title = r.new_title
+  from paper_rename r
+ where e.title = r.old_title;
+
+update public.questions q
+   set exam_set = r.new_title
+  from paper_rename r
+ where q.exam_set = r.old_title;
+
 -- 1. Paper titles.
 update public.exam_sets
    set title = public.fix_ordinal_suffix(title)

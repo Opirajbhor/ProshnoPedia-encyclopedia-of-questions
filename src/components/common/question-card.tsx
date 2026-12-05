@@ -1,6 +1,7 @@
 import { BookmarkIcon, CheckIcon, ImageIcon } from "lucide-react"
 
 import { McqOption, optionLetter, type OptionState } from "@/components/common/mcq-option"
+import { useMotionStyles } from "@/components/common/progress-ring"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { cn, assetUrl, isBangla, toBanglaDigits } from "@/lib/utils"
@@ -40,6 +41,7 @@ export function QuestionCard({
   className,
   compact = false,
 }: QuestionCardProps) {
+  useMotionStyles()
   const order = optionOrder ?? [0, 1, 2, 3]
   const questionIsBangla = isBangla(question.question)
 
@@ -67,6 +69,11 @@ export function QuestionCard({
             </Badge>
           ) : null}
           {question.flags.includes("missing-answer") ? <Badge variant="destructive">উত্তর নেই</Badge> : null}
+          {question.flags.includes("options-repeated") ? (
+            <Badge variant="warning" title="এই প্রশ্নের দুটি অপশন একই রকম — প্রশ্নটি যাচাই করা দরকার">
+              অপশন একই রকম
+            </Badge>
+          ) : null}
           {learned ? (
             <Badge variant="success" title="উত্তর পড়া হয়ে গেছে">
               <CheckIcon className="size-3" strokeWidth={3} />
@@ -80,7 +87,8 @@ export function QuestionCard({
             <Button
               size="icon-sm"
               variant="ghost"
-              aria-label={bookmarked ? "বুকমার্ক সরান" : "বুকমার্ক করুন"}
+              aria-label={bookmarked ? "সংরক্ষণ সরান" : "সংরক্ষণ করুন"}
+              title={bookmarked ? "সংরক্ষণ সরান" : "সংরক্ষণ করুন"}
               aria-pressed={bookmarked}
               onClick={onToggleBookmark}
               className={cn(bookmarked && "text-primary")}
@@ -128,6 +136,7 @@ export function QuestionCard({
               text={question.options[originalIndex] ?? ""}
               state={optionState(originalIndex)}
               compact={compact}
+              bonus={revealed && question.answer !== null && selected === question.answer && originalIndex === question.answer}
               onClick={onSelect ? () => onSelect(originalIndex) : undefined}
               disabled={revealed}
             />
@@ -137,7 +146,7 @@ export function QuestionCard({
         {revealed && showExplanation ? (
           <div
             className={cn(
-              "rounded-lg border px-4 py-3",
+              "pp-slide-in rounded-lg border px-4 py-3",
               question.answer === null
                 ? "border-border bg-muted/40"
                 : "border-success/40 bg-success/[0.06]",

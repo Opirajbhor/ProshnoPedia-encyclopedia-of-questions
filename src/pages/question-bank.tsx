@@ -13,7 +13,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { fetchExamSets, fetchQuestionPage, fetchSyllabus } from "@/lib/data/dataset"
 import { useApp } from "@/lib/state/app-context"
 import type { ExamTrackId, Question } from "@/lib/types"
-import { cn, formatNumber } from "@/lib/utils"
+import { cn, toBanglaDigits } from "@/lib/utils"
 
 const PAGE_SIZE = 20
 
@@ -63,6 +63,43 @@ function FilterGroup({ title, children }: { title: string; children: React.React
   )
 }
 
+/** One sideways-scrolling line of choice chips — the phone way to change the reading scope. */
+function ChipRow({
+  title,
+  options,
+  value,
+  onSelect,
+}: {
+  title: string
+  options: { value: string; label: string }[]
+  value: string
+  onSelect: (value: string) => void
+}) {
+  return (
+    <div className="space-y-1.5">
+      <p className="bn px-0.5 text-[12px] font-semibold uppercase tracking-[0.04em] text-muted-foreground">{title}</p>
+      <div role="group" aria-label={title} className="-mx-0.5 flex gap-1.5 overflow-x-auto px-0.5 pb-0.5">
+        {options.map((option) => {
+          const active = option.value === value
+          return (
+            <Button
+              key={option.value}
+              type="button"
+              size="sm"
+              variant={active ? "default" : "outline"}
+              aria-pressed={active}
+              onClick={() => onSelect(option.value)}
+              className="bn shrink-0 rounded-full"
+            >
+              {option.label}
+            </Button>
+          )
+        })}
+      </div>
+    </div>
+  )
+}
+
 interface FiltersProps {
   track: string
   setTrack: (value: string) => void
@@ -86,25 +123,30 @@ interface FiltersProps {
   setFlaggedOnly: (value: boolean) => void
   hasFilters: boolean
   onReset: () => void
+  /** True on phones, where track / subject / paper already live in the always-visible chip rows. */
+  secondaryOnly?: boolean
 }
 
 function FiltersPanel(props: FiltersProps) {
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <p className="bn flex items-center gap-1.5 text-[14.5px] font-semibold">
-          <SlidersHorizontalIcon className="size-3.5 text-muted-foreground" />
-          ফিল্টার
-        </p>
-        {props.hasFilters ? (
-          <Button size="xs" variant="ghost" onClick={props.onReset} className="bn">
-            <FilterXIcon className="size-3.5" />
-            মুছুন
-          </Button>
-        ) : null}
-      </div>
+      {props.secondaryOnly ? null : (
+        <div className="flex items-center justify-between">
+          <p className="bn flex items-center gap-1.5 text-[14.5px] font-semibold">
+            <SlidersHorizontalIcon className="size-3.5 text-muted-foreground" />
+            ফিল্টার
+          </p>
+          {props.hasFilters ? (
+            <Button size="xs" variant="ghost" onClick={props.onReset} className="bn">
+              <FilterXIcon className="size-3.5" />
+              মুছুন
+            </Button>
+          ) : null}
+        </div>
+      )}
 
-      <div className="space-y-2">
+      {props.secondaryOnly ? null : (
+        <div className="space-y-2">
         <p className="bn px-2.5 text-[12.5px] font-semibold uppercase tracking-[0.04em] text-muted-foreground">পরীক্ষা</p>
         <Select
           value={props.track}
@@ -157,7 +199,8 @@ function FiltersPanel(props: FiltersProps) {
             ))}
           </SelectContent>
         </Select>
-      </div>
+        </div>
+      )}
 
       <FilterGroup title="টপিক">
         {props.topics.length === 0 ? (
@@ -189,7 +232,7 @@ function FiltersPanel(props: FiltersProps) {
             {props.years.map((year) => (
               <CheckRow
                 key={year}
-                label={String(year)}
+                label={toBanglaDigits(year)}
                 checked={props.selectedYears.has(year)}
                 onChange={() => props.toggleYear(year)}
               />
@@ -199,7 +242,7 @@ function FiltersPanel(props: FiltersProps) {
       ) : null}
 
       <FilterGroup title="অন্যান্য">
-        <CheckRow label="শুধু বুকমার্ক করা" checked={props.bookmarkedOnly} onChange={props.setBookmarkedOnly} />
+        <CheckRow label="শুধু সংরক্ষণ করা" checked={props.bookmarkedOnly} onChange={props.setBookmarkedOnly} />
         <CheckRow label="শুধু শেখা হয়েছে" checked={props.learnedOnly} onChange={props.setLearnedOnly} />
         <CheckRow label="শুধু চিহ্নিত রেকর্ড" checked={props.flaggedOnly} onChange={props.setFlaggedOnly} />
       </FilterGroup>
@@ -442,12 +485,21 @@ export function QuestionBankPage() {
     onReset: resetFilters,
   }
 
+  const subjectChipOptions = [
+    { value: "all", label: "সব বিষয়" },
+    ...subjectOptions.map((entry) => ({ value: entry.id, label: entry.name })),
+  ]
+  const examChipOptions = [
+    { value: "all", label: "সব প্রশ্নপত্র" },
+    ...examOptions.map((entry) => ({ value: entry, label: entry })),
+  ]
+
   return (
     <div className="space-y-4">
       <PageHeader
         title="প্রশ্নব্যাংক"
         eyebrow="আমদানি করা প্রশ্নপত্র"
-        description={`বিসিএস ও এনটিআরসি ডেটাসেট থেকে আমদানি করা ${data?.manifest.counts.total.toLocaleString() ?? "—"} টি প্রশ্ন — মূল উত্তরপত্র ও ব্যাখ্যা সহ।`}
+        description={`বিসিএস ও এনটিআরসি ডেটাসেট থেকে আমদানি করা ${data ? toBanglaDigits(data.manifest.counts.total.toLocaleString()) : "—"} টি প্রশ্ন — মূল উত্তরপত্র ও ব্যাখ্যা সহ।`}
       />
 
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_300px]">
@@ -465,16 +517,16 @@ export function QuestionBankPage() {
             </div>
             <div className="flex flex-wrap items-center gap-2 text-[13px] text-muted-foreground">
               <Badge variant="outline" className="tabular">
-                {loading ? "লোড হচ্ছে…" : `${formatNumber(total, 0)} টি প্রশ্ন মিলেছে`}
+                {loading ? "লোড হচ্ছে…" : `${toBanglaDigits(total.toLocaleString())} টি প্রশ্ন মিলেছে`}
               </Badge>
               {selectedTopics.size > 0 ? (
                 <Badge variant="secondary" className="bn">
-                  {selectedTopics.size} টপিক নির্বাচিত
+                  {toBanglaDigits(selectedTopics.size)} টপিক নির্বাচিত
                 </Badge>
               ) : null}
               {selectedYears.size > 0 ? (
                 <Badge variant="secondary" className="bn">
-                  {selectedYears.size} সাল নির্বাচিত
+                  {toBanglaDigits(selectedYears.size)} সাল নির্বাচিত
                 </Badge>
               ) : null}
               {learnedOnly ? (
@@ -484,13 +536,52 @@ export function QuestionBankPage() {
               ) : null}
               {total > 0 ? (
                 <span className="bn ml-auto tabular">
-                  পাতা {page + 1} / {pageCount}
+                  পাতা {toBanglaDigits(page + 1)} / {toBanglaDigits(pageCount)}
                 </span>
               ) : null}
             </div>
           </div>
 
-          <details className="rounded-xl border bg-card p-4 shadow-card xl:hidden">
+          {/* Phones: the three reading filters are always visible, one scrollable chip row each. */}
+          <div className="space-y-3 rounded-xl border bg-card p-3.5 shadow-card md:hidden">
+            <div className="flex items-center justify-between">
+              <p className="bn flex items-center gap-1.5 text-[14.5px] font-semibold">
+                <SlidersHorizontalIcon className="size-3.5 text-muted-foreground" />
+                ফিল্টার
+              </p>
+              {hasFilters ? (
+                <Button size="xs" variant="ghost" onClick={resetFilters} className="bn">
+                  <FilterXIcon className="size-3.5" />
+                  মুছুন
+                </Button>
+              ) : null}
+            </div>
+            <ChipRow
+              title="পরীক্ষা"
+              options={TRACK_OPTIONS}
+              value={track}
+              onSelect={(value) => {
+                setTrack(value)
+                setSubject("all")
+                setExam("all")
+              }}
+            />
+            <ChipRow title="বিষয়" options={subjectChipOptions} value={subject} onSelect={setSubject} />
+            <ChipRow title="প্রশ্নপত্র" options={examChipOptions} value={exam} onSelect={setExam} />
+          </div>
+
+          {/* Phones: the remaining refinements stay one tap away, never hidden behind the chips. */}
+          <details className="rounded-xl border bg-card p-4 shadow-card md:hidden">
+            <summary className="bn cursor-pointer text-[14px] font-medium text-muted-foreground">
+              আরও ফিল্টার — বছর, টপিক, অন্যান্য
+            </summary>
+            <div className="pt-3">
+              <FiltersPanel {...filterProps} secondaryOnly />
+            </div>
+          </details>
+
+          {/* Tablets and small laptops keep the collapsible full panel. */}
+          <details className="hidden rounded-xl border bg-card p-4 shadow-card md:block xl:hidden">
             <summary className="bn cursor-pointer text-[15px] font-semibold">ফিল্টার</summary>
             <div className="pt-3">
               <FiltersPanel {...filterProps} />
@@ -517,6 +608,7 @@ export function QuestionBankPage() {
             {rows.map((question, index) => {
               const isRevealed = revealed[question.id] ?? false
               const isLearned = Boolean(data?.questionStates.get(question.id)?.learnedAt)
+              const isBookmarked = data?.bookmarks.has(question.id) ?? false
               return (
                 <QuestionCard
                   key={question.id}
@@ -525,23 +617,36 @@ export function QuestionBankPage() {
                   compact
                   revealed={isRevealed}
                   learned={isLearned}
-                  bookmarked={data?.bookmarks.has(question.id) ?? false}
-                  onToggleBookmark={() => void toggleBookmark(question.id)}
                   actions={
-                    <Button
-                      variant="success"
-                      className="bn h-10 gap-2 rounded-lg px-4 text-[15px] font-semibold"
-                      aria-pressed={isRevealed}
-                      onClick={() => {
-                        const nextRevealed = !isRevealed
-                        setRevealed((current) => ({ ...current, [question.id]: nextRevealed }))
-                        /* Reading the answer marks the question learned. */
-                        if (nextRevealed) void setLearned(question.id, true)
-                      }}
-                    >
-                      <CheckIcon className="size-4" strokeWidth={2.5} />
-                      {isRevealed ? "শেখা হয়েছে" : "উত্তর দেখুন"}
-                    </Button>
+                    <div className="flex flex-col items-end gap-1.5 sm:flex-row sm:items-center">
+                      <Button
+                        variant="success"
+                        className="bn h-10 gap-2 rounded-lg px-4 text-[15px] font-semibold"
+                        aria-pressed={isRevealed}
+                        onClick={() => {
+                          const nextRevealed = !isRevealed
+                          setRevealed((current) => ({ ...current, [question.id]: nextRevealed }))
+                          /* Reading the answer marks the question learned — that is a
+                             deliberate effect, and the button says so. */
+                          if (nextRevealed) void setLearned(question.id, true)
+                        }}
+                      >
+                        <CheckIcon className="size-4" strokeWidth={2.5} />
+                        {isRevealed ? "শেখা হয়েছে" : "উত্তর দেখুন — শেখা হিসেবে চিহ্নিত হবে"}
+                      </Button>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant={isBookmarked ? "secondary" : "outline"}
+                        aria-pressed={isBookmarked}
+                        title={isBookmarked ? "সংরক্ষণ সরান" : "সংরক্ষণ করুন"}
+                        onClick={() => void toggleBookmark(question.id)}
+                        className={cn("bn gap-1.5", isBookmarked && "text-primary")}
+                      >
+                        <BookmarkIcon className={cn("size-3.5", isBookmarked && "fill-current")} />
+                        সংরক্ষণ
+                      </Button>
+                    </div>
                   }
                 />
               )
@@ -560,7 +665,8 @@ export function QuestionBankPage() {
                 পূর্ববর্তী
               </Button>
               <span className="text-[13px] tabular text-muted-foreground">
-                {page * PAGE_SIZE + 1}–{Math.min(total, (page + 1) * PAGE_SIZE)} / {total}
+                {toBanglaDigits(page * PAGE_SIZE + 1)}–{toBanglaDigits(Math.min(total, (page + 1) * PAGE_SIZE))} /{" "}
+                {toBanglaDigits(total)}
               </span>
               <Button
                 size="sm"
@@ -577,7 +683,7 @@ export function QuestionBankPage() {
           {!loading && rows.length > 0 ? (
             <p className="bn flex items-center gap-1.5 text-[12.5px] text-muted-foreground">
               <BookmarkIcon className="size-3" />
-              প্রশ্ন বুকমার্ক করলে সেটি রিভিশন তালিকায় যোগ হয়; উত্তর দেখলে প্রশ্নটি “শেখা হয়েছে” হিসেবে চিহ্নিত হয়।
+              প্রশ্ন সংরক্ষণ করলে সেটি রিভিশন তালিকায় যোগ হয়; উত্তর দেখলে প্রশ্নটি “শেখা হয়েছে” হিসেবে চিহ্নিত হয়।
             </p>
           ) : null}
         </div>

@@ -280,7 +280,130 @@ export async function loadAdminTrackQuestions(trackId: ExamTrackId): Promise<Que
 }
 
 /**
-* Ids + normalised question text for the whole bank (or one track), used by the
+ * The smallest question pool that satisfies a session.
+ *
+ * `get_track_questions('bcs')` returns the entire track: 7.3 MB and 3.3 s of
+ * server work, which is what made practice and mock exams take 8–10 s. A
+ * 20-question practice run only needs one 500-row page, so pages are read until
+ * `need` questions are collected. Drafts stay hidden exactly as everywhere else.
+ */
+export async function loadQuestionPool(request: {
+  trackIds?: ExamTrackId[]
+  subject?: string | null
+  examSet?: string | null
+  years?: number[]
+  search?: string | null
+  topics?: string[]
+  need: number
+  pageSize?: number
+}): Promise<Question[]> {
+  const pageSize = request.pageSize ?? 500
+  const collected: Question[] = []
+  for (let page = 0; collected.length < request.need && page < 40; page += 1) {
+    const result = await fetchQuestionPage({
+      trackIds: request.trackIds,
+      subject: request.subject ?? null,
+      examSet: request.examSet ?? null,
+      years: request.years,
+      search: request.search ?? null,
+      topics: request.topics,
+      page,
+      pageSize,
+    })
+    if (result.rows.length === 0) break
+    collected.push(...result.rows)
+    if (result.rows.length < pageSize) break
+  }
+  return collected
+}
+
+/** Upper bound for an exhaustive track read. The paged loader stops on the first short page. */
+const EXHAUSTIVE_TRACK_NEED = 20000
+
+/**
+ * Read every published question in a track through the paged loader.
+ *
+ * For screens that genuinely need the whole track — an exact filtered count, an
+ * exhaustive list. Same rows as `get_track_questions`, just paged, so a single
+ * 7 MB response never crosses the wire.
+ */
+export async function loadTrackQuestionPool(trackId: ExamTrackId): Promise<Question[]> {
+  return loadQuestionPool({ trackIds: [trackId], need: EXHAUSTIVE_TRACK_NEED })
+}
+
+/**
+ * A random slice of a pool, for mock papers.
+ *
+ * `loadQuestionPool` reads from the first page, so a mock built from it would
+ * draw every question from the oldest papers in the track. This picks a page at
+ * random across the whole track, then tops up from page 0 only if the slice came
+ * back short — one or two pages in total, still never the whole track.
+ */
+export async function loadRandomQuestionPool(request: {
+  trackIds?: ExamTrackId[]
+  subject?: string | null
+  examSet?: string | null
+  years?: number[]
+  search?: string | null
+  topics?: string[]
+  need: number
+  pageSize?: number
+}): Promise<Question[]> {
+  const pageSize = request.pageSize ?? 500
+  const query = (page: number, size: number) =>
+    fetchQuestionPage({
+      trackIds: request.trackIds,
+      subject: request.subject ?? null,
+      examSet: request.examSet ?? null,
+      years: request.years,
+      search: request.search ?? null,
+      topics: request.topics,
+      page,
+      pageSize: size,
+    })
+
+  const probe = await query(0, 1)
+  if (probe.total <= pageSize) return loadQuestionPool({ ...request, pageSize })
+
+  const pages = Math.max(1, Math.ceil(probe.total / pageSize))
+  const startPage = Math.floor(Math.random() * pages)
+  const slice = await query(startPage, pageSize)
+
+  const rows = [...slice.rows]
+  const seen = new Set(rows.map((row) => row.id))
+  if (rows.length < request.need) {
+    const topUp = await query(0, pageSize)
+    for (const row of topUp.rows) {
+      if (!seen.has(row.id)) {
+        rows.push(row)
+        seen.add(row.id)
+      }
+    }
+  }
+  return rows.slice(0, request.need)
+}
+
+/**
+ * Resolve specific questions straight from the bank — for bookmarks, exam review
+ * and the revision queue. Paging a whole track to find a handful of ids was the
+ * single most expensive thing the app did.
+ */
+export async function loadQuestionsByIds(ids: string[]): Promise<Question[]> {
+  const wanted = Array.from(new Set(ids))
+  const found: Question[] = []
+  for (let index = 0; index < wanted.length; index += 300) {
+    const result = await fetchQuestionPage({
+      ids: wanted.slice(index, index + 300),
+      page: 0,
+      pageSize: 300,
+    })
+    found.push(...result.rows)
+  }
+  const order = new Map(wanted.map((id, position) => [id, position]))
+  return found.sort((a, b) => (order.get(a.id) ?? 0) - (order.get(b.id) ?? 0))
+}
+
+/** Ids + normalised question text for the whole bank (or one track), used by the
 * bulk importer to spot duplicates before anything is written. Text only, so the
 * payload stays small even for BCS.
 */

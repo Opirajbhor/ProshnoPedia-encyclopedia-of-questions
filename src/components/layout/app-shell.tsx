@@ -3,6 +3,7 @@ import { useEffect, useState } from "react"
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom"
 
 import { ADMIN_NAV, NAV_GROUPS, SETTINGS_ITEM, type NavItem } from "@/components/layout/nav-items"
+import { BottomNav } from "@/components/layout/bottom-nav"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet"
@@ -198,7 +199,7 @@ export function AppShell() {
         <header className="sticky top-0 z-20 flex h-14 items-center gap-3 border-b bg-card px-4 lg:px-6">
           <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
             <SheetTrigger asChild>
-              <Button variant="ghost" size="icon-sm" className="lg:hidden" aria-label="নেভিগেশন খুলুন">
+              <Button variant="ghost" size="icon-sm" className="hidden md:inline-flex lg:hidden" aria-label="নেভিগেশন খুলুন">
                 <MenuIcon className="size-4.5" />
               </Button>
             </SheetTrigger>
@@ -252,10 +253,12 @@ export function AppShell() {
           </div>
         </header>
 
-        <main className="mx-auto w-full max-w-[1400px] px-4 py-5 lg:px-6">
+        <main className="mx-auto w-full max-w-[1400px] px-4 pt-5 pb-[calc(56px+env(safe-area-inset-bottom)+1rem)] md:pb-5 lg:px-6">
           <Outlet />
         </main>
       </div>
+
+      <BottomNav />
     </div>
   )
 }

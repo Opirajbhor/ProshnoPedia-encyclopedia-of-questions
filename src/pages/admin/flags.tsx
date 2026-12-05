@@ -14,12 +14,16 @@ import { toBanglaDigits } from "@/lib/utils"
 
 const FLAG_LABEL: Record<string, string> = {
   "answer-conflict": "উত্তর দ্বিমত",
-  "answer-missing": "উত্তর নেই",
-  "explanation-missing": "ব্যাখ্যা নেই",
+  "missing-answer": "উত্তর নেই",
+  "missing-explanation": "ব্যাখ্যা নেই",
   "explanation-weak": "ব্যাখ্যা দুর্বল",
-  duplicate: "ডুপ্লিকেট",
+  "duplicate": "ডুপ্লিকেট",
+  "options-repeated": "একই অপশন বারবার",
+  "image-question": "ছবি-নির্ভর প্রশ্ন",
   "image-missing": "ছবি নেই",
-  "option-missing": "অপশন নেই",
+  "empty-option": "ফাঁকা অপশন",
+  "empty-question-text": "প্রশ্নের লেখা নেই",
+  "answer-out-of-range": "উত্তরের নম্বর সীমার বাইরে",
   "source-missing": "সোর্স নেই",
   "topic-missing": "টপিক নেই",
 }

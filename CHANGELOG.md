@@ -1,5 +1,43 @@
 # CHANGELOG.md
 
+## 0.6.0 — 2026-12-05
+
+### Learning flow is the home of the app
+
+- Dashboard opens with **যেখানে থেমেছিলেন** — the last topic you touched and one tap back into it — then today's goal
+  rings, subject cards with a progress bar, "X% শেষ" and the next unfinished topic. One track switcher only.
+- Track pages send subject cards to the **syllabus**, not the question bank; paper lists sort 10th → latest and every
+  title goes through `normalizeExamTitle`.
+- Subject page has two tabs (সিলেবাস ও নোট / প্রশ্ন); chapters read "অধ্যায় ১ · ৩/১০ টপিক শেষ" with topic cards and
+  status marks (✓ সম্পন্ন / ▶ চলছে / ○ বাকি). Topic page is single-column with a sticky **কুইজ শুরু করুন**.
+- Topic quiz: up to 50 questions, **≥70% passes and marks the topic সম্পন্ন** using the existing progress write path.
+  No topic-level questions exist in the data yet, so the quiz matches on topic text and says so.
+
+### Mobile and language
+
+- Fixed bottom tab bar on phones (হোম · শিখুন · অনুশীলন · পরীক্ষা · প্রোফাইল), 56px with 48px targets and safe-area
+  padding; the hamburger drawer is gone below md. New **প্রোফাইল** hub page whose admin link is DB-verified.
+- Every learner screen is Bengali, numbers render as Bangla digits, and the developer/dataset text moved out of
+  Settings into the admin overview. No Devanagari, no English glosses left in Bangla sentences.
+- Question Bank: always-visible filter chips on mobile, visible **সংরক্ষণ** label, and revealing an answer now *says*
+  it marks the question learned instead of doing it silently.
+
+### Motion and rewards
+
+- Answer feedback (green pulse + drawn tick + floating "+১", or a 4–6px shake with the correct option glowing),
+  explanation slide-in, progress rings and bars animating on view, and a celebration overlay with a short confetti
+  burst when a quiz passes. `prefers-reduced-motion` renders everything static and fully usable; nothing blocks a tap.
+
+### Correctness and speed
+
+- Paper ordinals repaired on read, in filters and in the stored rows (`06_fix_ordinals.sql`), including the four
+  School-2 papers the source mis-numbered as 102th/132th/142th/182th.
+- 26 questions whose options repeat were found and flagged `options-repeated` for the review queue.
+- The 8–10 s page loads were the whole-track RPC: `get_track_questions('bcs')` returns **7.5 MB / 3.7 s**. Reads now go
+  through paged pools and by-id lookups — a 500-row page is 647 KB (11.6× smaller) and resolving three questions is
+  3.6 KB.
+- Draft → publish workflow for authored questions (`05_questions_status.sql`), with drafts invisible to learners.
+
 ## 0.5.0 — 2026-12-05
 
 ### Admin authoring without database access

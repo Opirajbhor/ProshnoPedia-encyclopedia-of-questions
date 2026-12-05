@@ -1,6 +1,9 @@
 import {
   ArrowRightIcon,
   BookMarkedIcon,
+  CheckCircle2Icon,
+  ChevronRightIcon,
+  CircleIcon,
   ClipboardListIcon,
   NotebookPenIcon,
   PlayIcon,
@@ -16,15 +19,34 @@ import { QuestionCard } from "@/components/common/question-card"
 import { ErrorState, LoadingState } from "@/components/common/states"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { Card, CardContent } from "@/components/ui/card"
+import { Progress } from "@/components/ui/progress"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { useSyllabus, useTrackQuestions } from "@/lib/hooks/use-dataset"
 import { subjectLabel } from "@/lib/subject-labels"
 import { useApp } from "@/lib/state/app-context"
-import type { ExamTrackId, TopicStatus } from "@/lib/types"
-import { cn, formatPercent, isBangla } from "@/lib/utils"
+import type { ExamTrackId, Question, TopicStatus } from "@/lib/types"
+import { cn, formatPercent, isBangla, toBanglaDigits } from "@/lib/utils"
 
 const PAGE_SIZE = 10
+
+/** Topics whose questions the datasets do not tag are matched by name, as the question bank does. */
+function matchesTopic(question: Question, topicId: string, names: string[]): boolean {
+  if (question.topic === topicId) return true
+  return names.some(
+    (name) => name.length >= 3 && (question.question.includes(name) || question.explanation.includes(name)),
+  )
+}
+
+function StatusMark({ status }: { status: TopicStatus }) {
+  if (status === "completed") {
+    return <CheckCircle2Icon className="size-5 shrink-0 text-success" strokeWidth={2.5} aria-label="সম্পন্ন" />
+  }
+  if (status === "learning" || status === "revised") {
+    return <PlayIcon className="size-5 shrink-0 text-warning" strokeWidth={2.5} aria-label="চলছে" />
+  }
+  return <CircleIcon className="size-5 shrink-0 text-muted-foreground" aria-label="বাকি" />
+}
 
 export function SubjectPage() {
   const { trackId, subjectId } = useParams<{ trackId: string; subjectId: string }>()
@@ -48,6 +70,17 @@ export function SubjectPage() {
     [syllabus.data, subjectId],
   )
 
+  const topicCounts = useMemo(() => {
+    const map = new Map<string, number>()
+    for (const chapter of chapterData) {
+      for (const topic of chapter.topics) {
+        const names = [topic.name, topic.nameBn].filter((value): value is string => Boolean(value))
+        map.set(topic.id, subjectQuestions.filter((question) => matchesTopic(question, topic.id, names)).length)
+      }
+    }
+    return map
+  }, [chapterData, subjectQuestions])
+
   const states = useMemo(() => {
     const correct = subjectQuestions.reduce((sum, question) => sum + (data?.questionStates.get(question.id)?.correct ?? 0), 0)
     const incorrect = subjectQuestions.reduce(
@@ -59,7 +92,7 @@ export function SubjectPage() {
   }, [subjectQuestions, data?.questionStates])
 
   if (!subject || !track) {
-    return <p className="text-sm text-muted-foreground">Subject not found in this track.</p>
+    return <p className="text-sm text-muted-foreground">এই ট্র্যাকে বিষয়টি খুঁজে পাওয়া যায়নি।</p>
   }
 
   const total = subjectQuestions.length
@@ -79,148 +112,157 @@ export function SubjectPage() {
         eyebrow={
           <span className="flex items-center gap-1.5">
             <Link to={`/${trackId === "bcs" ? "bcs" : "ntrca"}`} className="hover:text-foreground">
-              {track.name}
+              {track.nameBn ?? track.name}
             </Link>
             <ArrowRightIcon className="size-3" />
-            Subject
+            <span className="bn">বিষয়</span>
           </span>
         }
-        title={label?.name ?? subject.name}
-        description={label?.nameBn && isBangla(label.nameBn) ? undefined : "Questions in this subject, with syllabus tracking and notes."}
+        title={label?.nameBn ?? label?.name ?? subject.name}
+        description={label?.nameBn ? label.name : undefined}
         actions={
           <>
-            <Button asChild size="sm" variant="outline">
+            <Button asChild size="sm" variant="outline" className="bn">
               <Link to={`/question-bank?track=${trackId}&subject=${subjectId}`}>
                 <SearchIcon className="size-3.5" />
-                Browse
+                প্রশ্ন ব্যাংক
               </Link>
             </Button>
-            <Button asChild size="sm" variant="outline">
+            <Button asChild size="sm" variant="outline" className="bn">
               <Link to={`/practice?track=${trackId}&subject=${subjectId}`}>
                 <PlayIcon className="size-3.5" />
-                Practise
+                অনুশীলন
               </Link>
             </Button>
-            <Button asChild size="sm">
+            <Button asChild size="sm" className="bn">
               <Link to={`/exams?track=${trackId}&subject=${subjectId}`}>
                 <ClipboardListIcon className="size-3.5" />
-                Subject test
+                বিষয় পরীক্ষা
               </Link>
             </Button>
           </>
         }
       />
 
-      {label?.nameBn ? <p className="bn -mt-2 text-sm text-muted-foreground">{label.nameBn}</p> : null}
-
-      <div className="flex flex-wrap items-center gap-4 rounded-lg border bg-card px-3.5 py-3">
-        <ProgressRing value={coverage} size={64} strokeWidth={6} sublabel="covered" />
+      <div className="flex flex-wrap items-center gap-4 rounded-xl border bg-card px-4 py-3.5">
+        <ProgressRing
+          value={coverage}
+          size={64}
+          strokeWidth={6}
+          label={`${toBanglaDigits(Math.round(coverage))}%`}
+          sublabel="কভারেজ"
+        />
         <div className="grid flex-1 grid-cols-2 gap-3 text-[13.5px] sm:grid-cols-4">
           <div>
-            <p className="text-[12px] uppercase tracking-[0.05em] text-muted-foreground">Questions</p>
-            <p className="mt-0.5 font-medium tabular">{total.toLocaleString()}</p>
+            <p className="bn text-[12.5px] text-muted-foreground">মোট প্রশ্ন</p>
+            <p className="mt-0.5 font-medium tabular">{toBanglaDigits(total.toLocaleString())}</p>
           </div>
           <div>
-            <p className="text-[12px] uppercase tracking-[0.05em] text-muted-foreground">Practised</p>
+            <p className="bn text-[12.5px] text-muted-foreground">অনুশীলিত</p>
             <p className="mt-0.5 font-medium tabular">
-              {states.practiced.toLocaleString()} <span className="text-muted-foreground">({formatPercent(coverage)})</span>
+              {toBanglaDigits(states.practiced.toLocaleString())}{" "}
+              <span className="text-muted-foreground">({toBanglaDigits(formatPercent(coverage))})</span>
             </p>
           </div>
           <div>
-            <p className="text-[12px] uppercase tracking-[0.05em] text-muted-foreground">Accuracy</p>
+            <p className="bn text-[12.5px] text-muted-foreground">সঠিকতা</p>
             <p className="mt-0.5 font-medium tabular">
-              {states.correct + states.incorrect > 0 ? formatPercent(accuracy) : "—"}
+              {states.correct + states.incorrect > 0 ? toBanglaDigits(formatPercent(accuracy)) : "এখনো শুরু হয়নি"}
             </p>
           </div>
           <div>
-            <p className="text-[12px] uppercase tracking-[0.05em] text-muted-foreground">Chapters</p>
-            <p className="mt-0.5 font-medium tabular">{chapterData.length}</p>
+            <p className="bn text-[12.5px] text-muted-foreground">অধ্যায়</p>
+            <p className="mt-0.5 font-medium tabular">{toBanglaDigits(chapterData.length)}</p>
           </div>
         </div>
       </div>
 
       <Tabs defaultValue="syllabus">
         <TabsList>
-          <TabsTrigger value="syllabus">
+          <TabsTrigger value="syllabus" className="bn">
             <BookMarkedIcon className="size-3.5" />
-            Syllabus &amp; notes
+            সিলেবাস ও নোট
           </TabsTrigger>
-          <TabsTrigger value="questions">
+          <TabsTrigger value="questions" className="bn">
             <ClipboardListIcon className="size-3.5" />
-            Questions
+            প্রশ্ন
           </TabsTrigger>
         </TabsList>
 
-        <TabsContent value="syllabus" className="space-y-3.5">
-          {syllabus.status === "loading" ? <LoadingState label="Loading syllabus…" /> : null}
-          {syllabus.status === "error" ? <ErrorState message={syllabus.error ?? "Syllabus not available"} /> : null}
+        <TabsContent value="syllabus" className="space-y-4">
+          {syllabus.status === "loading" ? <LoadingState label="সিলেবাস লোড হচ্ছে…" /> : null}
+          {syllabus.status === "error" ? <ErrorState message={syllabus.error ?? "সিলেবাস পাওয়া যায়নি"} /> : null}
           {syllabus.status === "ready" && chapterData.length === 0 ? (
             <EmptyState
               icon={NotebookPenIcon}
-              title="No syllabus tree for this subject"
-              description="The syllabus source does not define chapters for this subject. You can still practise and take subject tests."
+              title="এই বিষয়ের জন্য সিলেবাস নেই"
+              description="উৎস সিলেবাসে এই বিষয়ের কোনো অধ্যায় নেই। তবুও আপনি প্রশ্ন অনুশীলন ও বিষয় পরীক্ষা দিতে পারেন।"
             />
           ) : null}
 
-          {chapterData.map((chapter) => (
-            <Card key={chapter.id}>
-              <CardHeader className="pb-2">
-                <CardTitle className={cn("text-[14.5px]", isBangla(chapter.name) && "bn")}>{chapter.name}</CardTitle>
-                <CardDescription>
-                  {chapter.topics.length} topic{chapter.topics.length === 1 ? "" : "s"}
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="pt-0">
-                {chapter.topics.length === 0 ? (
-                  <p className="text-[13px] text-muted-foreground">
-                    This chapter has no sub-topics in the syllabus source.
+          {chapterData.map((chapter, chapterIndex) => {
+            const doneTopics = chapter.topics.filter((topic) => topicStatus(topic.id) === "completed").length
+            const chapterPercent = chapter.topics.length > 0 ? (doneTopics / chapter.topics.length) * 100 : 0
+            return (
+              <Card key={chapter.id}>
+                <div className="space-y-2 px-4 pt-4">
+                  <p className="bn text-[15.5px] font-semibold leading-snug">
+                    অধ্যায় {toBanglaDigits(chapterIndex + 1)} · {toBanglaDigits(doneTopics)}/
+                    {toBanglaDigits(chapter.topics.length)} টপিক শেষ
                   </p>
-                ) : (
-                  <ul className="divide-y">
-                    {chapter.topics.map((topic) => {
-                      const statusValue = topicStatus(topic.id)
-                      const note = data?.notes.get(topic.id)
-                      return (
-                        <li key={topic.id}>
-                          <Link
-                            to={`/prep/${trackId}/${subjectId}/${topic.id}`}
-                            className="flex items-center justify-between gap-2 py-1.5 text-[14px] hover:text-primary"
-                          >
-                            <span className={cn("flex min-w-0 items-center gap-1.5", isBangla(topic.name) && "bn")}>
-                              <span className="truncate">{topic.name}</span>
-                              {note ? <NotebookPenIcon className="size-3 shrink-0 text-muted-foreground" /> : null}
-                            </span>
-                            <span className="flex shrink-0 items-center gap-1.5">
-                              {statusValue !== "not-started" ? (
-                                <Badge
-                                  variant={
-                                    statusValue === "completed" ? "success" : statusValue === "revised" ? "info" : "warning"
-                                  }
-                                >
-                                  {statusValue === "completed" ? "Done" : statusValue === "revised" ? "Revised" : "Learning"}
-                                </Badge>
-                              ) : null}
-                              <ArrowRightIcon className="size-3 text-muted-foreground" />
-                            </span>
-                          </Link>
-                        </li>
-                      )
-                    })}
-                  </ul>
-                )}
-              </CardContent>
-            </Card>
-          ))}
+                  {chapter.name ? (
+                    <p className={cn("text-[12.5px] text-muted-foreground", isBangla(chapter.name) && "bn")}>
+                      {chapter.name}
+                    </p>
+                  ) : null}
+                  <Progress value={chapterPercent} className="h-1.5" />
+                </div>
+                <CardContent className="pt-3.5">
+                  {chapter.topics.length === 0 ? (
+                    <p className="bn text-[13px] text-muted-foreground">এই অধ্যায়ে কোনো টপিক নেই।</p>
+                  ) : (
+                    <ul className="space-y-2">
+                      {chapter.topics.map((topic) => {
+                        const statusValue = topicStatus(topic.id)
+                        const note = data?.notes.get(topic.id)
+                        const count = topicCounts.get(topic.id) ?? 0
+                        return (
+                          <li key={topic.id}>
+                            <Link
+                              to={`/prep/${trackId}/${subjectId}/${topic.id}`}
+                              className="flex items-center gap-3 rounded-lg border bg-card px-3.5 py-3 transition-colors hover:border-primary/40 hover:bg-accent/40"
+                            >
+                              <StatusMark status={statusValue} />
+                              <span className="min-w-0 flex-1">
+                                <span className="bn flex items-center gap-1.5 text-[15px] font-medium leading-tight">
+                                  <span className="truncate">{topic.name}</span>
+                                  {note ? <NotebookPenIcon className="size-3.5 shrink-0 text-muted-foreground" /> : null}
+                                </span>
+                                <span className="bn mt-0.5 block text-[12.5px] text-muted-foreground">
+                                  {toBanglaDigits(count)} প্রশ্ন
+                                </span>
+                              </span>
+                              <ChevronRightIcon className="size-4 shrink-0 text-muted-foreground" />
+                            </Link>
+                          </li>
+                        )
+                      })}
+                    </ul>
+                  )}
+                </CardContent>
+              </Card>
+            )
+          })}
         </TabsContent>
 
         <TabsContent value="questions" className="space-y-3.5">
-          {status === "loading" ? <LoadingState label={`Loading ${subject.name} questions…`} /> : null}
-          {status === "error" ? <ErrorState message={error ?? "Questions not available"} onRetry={reload} /> : null}
+          {status === "loading" ? <LoadingState label={`${subject.name} প্রশ্ন লোড হচ্ছে…`} /> : null}
+          {status === "error" ? <ErrorState message={error ?? "প্রশ্ন পাওয়া যায়নি"} onRetry={reload} /> : null}
           {status === "ready" && total === 0 ? (
             <EmptyState
               icon={SearchIcon}
-              title="No questions imported for this subject"
-              description="The dataset for this track has no questions in this subject yet."
+              title="এই বিষয়ের কোনো প্রশ্ন নেই"
+              description="এই ট্র্যাকের ডেটাসেটে এই বিষয়ে এখনো কোনো প্রশ্ন আমদানি হয়নি।"
             />
           ) : null}
 
@@ -240,9 +282,10 @@ export function SubjectPage() {
                   <Button
                     size="xs"
                     variant="ghost"
+                    className="bn"
                     onClick={() => setRevealed((current) => ({ ...current, [question.id]: !isRevealed }))}
                   >
-                    {isRevealed ? "Hide answer" : "Show answer"}
+                    {isRevealed ? "উত্তর লুকান" : "উত্তর দেখুন"}
                   </Button>
                 }
                 compact
@@ -255,25 +298,42 @@ export function SubjectPage() {
           {total > PAGE_SIZE ? (
             <div className="flex items-center justify-between text-[13px] text-muted-foreground">
               <span className="tabular">
-                {page * PAGE_SIZE + 1}–{Math.min(total, (page + 1) * PAGE_SIZE)} of {total.toLocaleString()}
+                {toBanglaDigits(page * PAGE_SIZE + 1)}–{toBanglaDigits(Math.min(total, (page + 1) * PAGE_SIZE))} /{" "}
+                {toBanglaDigits(total.toLocaleString())}
               </span>
               <div className="flex gap-1.5">
-                <Button size="xs" variant="outline" disabled={page === 0} onClick={() => setPage((value) => value - 1)}>
-                  Previous
+                <Button
+                  size="xs"
+                  variant="outline"
+                  className="bn"
+                  disabled={page === 0}
+                  onClick={() => setPage((value) => value - 1)}
+                >
+                  পূর্ববর্তী
                 </Button>
                 <Button
                   size="xs"
                   variant="outline"
+                  className="bn"
                   disabled={page + 1 >= pageCount}
                   onClick={() => setPage((value) => value + 1)}
                 >
-                  Next
+                  পরবর্তী
                 </Button>
               </div>
             </div>
           ) : null}
         </TabsContent>
       </Tabs>
+
+      {data?.topicProgress.size ? (
+        <p className="bn text-[12.5px] text-muted-foreground">
+          <Badge variant="outline" className="bn mr-1.5">
+            {toBanglaDigits(data.topicProgress.size)} টপিক আপডেট
+          </Badge>
+          তোমার শেখার অগ্রগতি এখানে সংরক্ষিত থাকে।
+        </p>
+      ) : null}
     </div>
   )
 }

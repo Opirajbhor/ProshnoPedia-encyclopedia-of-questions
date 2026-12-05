@@ -11,7 +11,7 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { loadTrackQuestions } from "@/lib/data/dataset"
+import { loadQuestionsByIds } from "@/lib/data/dataset"
 import { useApp } from "@/lib/state/app-context"
 import type { Question } from "@/lib/types"
 import { formatDate, formatPercent } from "@/lib/utils"
@@ -24,16 +24,20 @@ export function ExamResultPage() {
   const [error, setError] = useState<string | null>(null)
   const [filter, setFilter] = useState<"all" | "wrong" | "unanswered">("all")
 
+  const attemptQuestionIds = useMemo(
+    () => attempt?.questions.map((entry) => entry.questionId) ?? [],
+    [attempt?.questions],
+  )
+
   useEffect(() => {
-    if (!data || !attempt) return
-    const track = data.manifest.tracks.find((entry) => entry.id === attempt.trackId)
-    if (!track) return
+    if (attemptQuestionIds.length === 0) return
     let active = true
-    loadTrackQuestions(track, data.manifest.version)
+    /* Resolve exactly the questions this attempt stored — never the whole track. */
+    loadQuestionsByIds(attemptQuestionIds)
       .then((list) => {
         if (!active) return
         const byId = new Map(list.map((question) => [question.id, question]))
-        setQuestions(attempt.questions.map((entry) => byId.get(entry.questionId)).filter((q): q is Question => Boolean(q)))
+        setQuestions(attemptQuestionIds.map((id) => byId.get(id)).filter((q): q is Question => Boolean(q)))
       })
       .catch((caught: unknown) => {
         if (active) setError(caught instanceof Error ? caught.message : "Could not load this exam's questions")
@@ -41,7 +45,7 @@ export function ExamResultPage() {
     return () => {
       active = false
     }
-  }, [data, attempt])
+  }, [attemptQuestionIds])
 
   const subjectNames = useMemo(
     () => new Map(data?.manifest.subjects.map((subject) => [subject.id, subject.name]) ?? []),

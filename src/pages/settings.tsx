@@ -20,11 +20,10 @@ import { Separator } from "@/components/ui/separator"
 import { Switch } from "@/components/ui/switch"
 import { useApp } from "@/lib/state/app-context"
 import { signOut, useCloudSession } from "@/lib/supabase/auth"
-import { formatRelative } from "@/lib/utils"
 import type { ExamTrackId } from "@/lib/types"
 
 export function SettingsPage() {
-  const { data, settings, updateSettings, exportData, importData, resetProgress, reload } = useApp()
+  const { data, settings, updateSettings, exportData, importData, resetProgress } = useApp()
   const session = useCloudSession()
   const fileInput = useRef<HTMLInputElement>(null)
   const [resetOpen, setResetOpen] = useState(false)
@@ -35,26 +34,18 @@ export function SettingsPage() {
       const text = await file.text()
       const parsed: unknown = JSON.parse(text)
       await importData(parsed)
-      setStatus({ tone: "success", message: "Backup imported and views reloaded." })
+      setStatus({ tone: "success", message: "ব্যাকআপ ইমপোর্ট হয়েছে এবং ভিউগুলো নতুন করে লোড হয়েছে।" })
     } catch (error) {
-      setStatus({ tone: "error", message: error instanceof Error ? error.message : "Import failed" })
+      setStatus({ tone: "error", message: error instanceof Error ? error.message : "ইমপোর্ট ব্যর্থ হয়েছে" })
     }
-  }
-
-  const counts = {
-    progress: data?.questionStates.size ?? 0,
-    bookmarks: data?.bookmarks.size ?? 0,
-    attempts: data?.attempts.length ?? 0,
-    notes: data?.notes.size ?? 0,
-    topics: data?.topicProgress.size ?? 0,
   }
 
   return (
     <div className="space-y-4">
       <PageHeader
-        title="Settings"
-        eyebrow="Preferences and data"
-        description="Questions and your progress both live in your Supabase project. Nothing is bundled with the app."
+        title="সেটিংস"
+        eyebrow="পছন্দ ও ডেটা"
+        description="প্রশ্ন ও আপনার অগ্রগতি — দুটোই অনলাইনে নিরাপদে সংরক্ষিত থাকে। অ্যাপে কোনো তথ্য জমা রাখা হয় না।"
       />
 
       {status ? (
@@ -74,49 +65,50 @@ export function SettingsPage() {
       <div className="grid gap-3 lg:grid-cols-2">
         <Card>
           <CardHeader>
-            <CardTitle>Profile</CardTitle>
-            <CardDescription>Only used to greet you on the dashboard.</CardDescription>
+            <CardTitle className="bn">প্রোফাইল</CardTitle>
+            <CardDescription className="bn">শুধু ড্যাশবোর্ডে আপনাকে সম্বোধন করতেই এটি ব্যবহৃত হয়।</CardDescription>
           </CardHeader>
           <CardContent className="space-y-3">
             <div className="space-y-2.5">
-              <Label htmlFor="display-name">Name</Label>
+              <Label htmlFor="display-name" className="bn">নাম</Label>
               <Input
                 id="display-name"
                 value={settings.displayName}
-                placeholder={session.name ?? "Your name"}
+                placeholder={session.name ?? "আপনার নাম"}
+                className="bn"
                 onChange={(event) => void updateSettings({ displayName: event.target.value })}
               />
             </div>
             <div className="grid gap-2 sm:grid-cols-2">
               <div className="space-y-2.5">
-                <Label>Theme</Label>
+                <Label className="bn">থিম</Label>
                 <Select
                   value={settings.theme}
                   onValueChange={(value) => void updateSettings({ theme: value as typeof settings.theme })}
                 >
-                  <SelectTrigger>
+                  <SelectTrigger className="bn">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="system">System</SelectItem>
-                    <SelectItem value="light">Light</SelectItem>
-                    <SelectItem value="dark">Dark</SelectItem>
+                    <SelectItem value="system">সিস্টেম</SelectItem>
+                    <SelectItem value="light">লাইট</SelectItem>
+                    <SelectItem value="dark">ডার্ক</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
               <div className="space-y-2.5">
-                <Label>Default track</Label>
+                <Label className="bn">ডিফল্ট ট্র্যাক</Label>
                 <Select
                   value={settings.activeTrack}
                   onValueChange={(value) => void updateSettings({ activeTrack: value as ExamTrackId })}
                 >
-                  <SelectTrigger>
+                  <SelectTrigger className="bn">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
                     {data?.manifest.tracks.map((track) => (
                       <SelectItem key={track.id} value={track.id}>
-                        {track.name}
+                        {track.nameBn ?? track.name}
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -128,13 +120,13 @@ export function SettingsPage() {
 
         <Card>
           <CardHeader>
-            <CardTitle>Study goals</CardTitle>
-            <CardDescription>Used by the dashboard rings. No penalties, just targets.</CardDescription>
+            <CardTitle className="bn">পড়ার লক্ষ্য</CardTitle>
+            <CardDescription className="bn">ড্যাশবোর্ডের রিংগুলো এই লক্ষ্য থেকেই হিসাব করে। কোনো শাস্তি নেই, শুধু লক্ষ্য।</CardDescription>
           </CardHeader>
           <CardContent className="space-y-3">
             <div className="grid gap-2 sm:grid-cols-2">
               <div className="space-y-2.5">
-                <Label htmlFor="goal-questions">Questions per day</Label>
+                <Label htmlFor="goal-questions" className="bn">প্রতিদিন কতটি প্রশ্ন</Label>
                 <Input
                   id="goal-questions"
                   type="number"
@@ -144,7 +136,7 @@ export function SettingsPage() {
                 />
               </div>
               <div className="space-y-2.5">
-                <Label htmlFor="goal-minutes">Exam minutes per day</Label>
+                <Label htmlFor="goal-minutes" className="bn">প্রতিদিন কত মিনিট পরীক্ষা</Label>
                 <Input
                   id="goal-minutes"
                   type="number"
@@ -162,8 +154,8 @@ export function SettingsPage() {
                   checked={settings.skipDuplicates}
                   onCheckedChange={(checked) => void updateSettings({ skipDuplicates: checked })}
                 />
-                <Label htmlFor="settings-skip-duplicates" className="text-[13px]">
-                  Skip duplicates in practice and exams
+                <Label htmlFor="settings-skip-duplicates" className="bn text-[13px]">
+                  অনুশীলন ও পরীক্ষায় ডুপ্লিকেট প্রশ্ন এড়িয়ে যান
                 </Label>
               </div>
               <div className="flex items-center gap-2">
@@ -172,8 +164,8 @@ export function SettingsPage() {
                   checked={settings.skipFlagged}
                   onCheckedChange={(checked) => void updateSettings({ skipFlagged: checked })}
                 />
-                <Label htmlFor="settings-skip-flagged" className="text-[13px]">
-                  Skip flagged records (missing or conflicting answer keys)
+                <Label htmlFor="settings-skip-flagged" className="bn text-[13px]">
+                  সমস্যাযুক্ত রেকর্ড এড়িয়ে যান (উত্তর অনুপস্থিত বা পরস্পরবিরোধী)
                 </Label>
               </div>
               <div className="flex items-center gap-2">
@@ -182,8 +174,8 @@ export function SettingsPage() {
                   checked={settings.showExplanationInPractice}
                   onCheckedChange={(checked) => void updateSettings({ showExplanationInPractice: checked })}
                 />
-                <Label htmlFor="settings-explanations" className="text-[13px]">
-                  Show explanations during practice
+                <Label htmlFor="settings-explanations" className="bn text-[13px]">
+                  অনুশীলনের সময় ব্যাখ্যা দেখান
                 </Label>
               </div>
             </div>
@@ -195,21 +187,20 @@ export function SettingsPage() {
         <CardHeader>
           <CardTitle className="flex items-center gap-1.5">
             <DatabaseIcon className="size-3.5 text-muted-foreground" />
-            Data and backup
+            ডেটা ও ব্যাকআপ
           </CardTitle>
-          <CardDescription>
-            {counts.progress} question records · {counts.attempts} attempts · {counts.bookmarks} bookmarks ·{" "}
-            {counts.notes} notes · {counts.topics} topic statuses — all stored in Supabase.
+          <CardDescription className="bn">
+            আপনার অগ্রগতি, সংরক্ষিত প্রশ্ন, নোট, সেটিংস ও পরীক্ষার রেকর্ড একসাথে ব্যাকআপ হিসেবে রাখুন — প্রয়োজনে আবার ফিরিয়েও আনুন।
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-wrap items-center gap-2">
           <Button size="sm" variant="outline" onClick={() => void exportData()}>
             <DownloadIcon className="size-3.5" />
-            Export backup
+            ব্যাকআপ এক্সপোর্ট
           </Button>
           <Button size="sm" variant="outline" onClick={() => fileInput.current?.click()}>
             <UploadIcon className="size-3.5" />
-            Import backup
+            ব্যাকআপ ইমপোর্ট
           </Button>
           <input
             ref={fileInput}
@@ -222,13 +213,8 @@ export function SettingsPage() {
               event.target.value = ""
             }}
           />
-          <Button size="sm" variant="ghost" className="text-destructive" onClick={() => setResetOpen(true)}>
-            <TrashIcon className="size-3.5" />
-            Reset progress
-          </Button>
-          <p className="w-full text-[12.5px] leading-relaxed text-muted-foreground">
-            A backup contains progress, bookmarks, notes, settings and exam attempts. Questions are not included — they
-            live in the database and are restored by re-running the import script.
+          <p className="bn w-full text-[12.5px] leading-relaxed text-muted-foreground">
+            ব্যাকআপে আপনার অগ্রগতি, সংরক্ষিত প্রশ্ন, নোট, সেটিংস ও পরীক্ষার রেকর্ড থাকে। প্রশ্নগুলো এতে থাকে না — সেগুলো ডেটাবেসেই থেকে যায়।
           </p>
         </CardContent>
       </Card>
@@ -237,10 +223,12 @@ export function SettingsPage() {
         <CardHeader>
           <CardTitle className="flex items-center gap-1.5">
             <RefreshCwIcon className="size-3.5 text-muted-foreground" />
-            Account
-            <Badge variant={session.userId ? "success" : "outline"}>{session.userId ? "signed in" : "signed out"}</Badge>
+            অ্যাকাউন্ট
+            <Badge variant={session.userId ? "success" : "outline"}>
+              {session.userId ? "লগইন করা আছে" : "লগইন করা নেই"}
+            </Badge>
           </CardTitle>
-          <CardDescription>Authentication is handled by Supabase Auth (Google or email).</CardDescription>
+          <CardDescription className="bn">Google অথবা ইমেইল দিয়ে লগইন করা হয়।</CardDescription>
         </CardHeader>
         <CardContent className="space-y-3.5">
           <div className="flex items-center gap-2.5">
@@ -252,7 +240,7 @@ export function SettingsPage() {
               </span>
             )}
             <div className="min-w-0">
-              <p className="truncate text-[14px] font-medium">{session.name ?? "Signed-in user"}</p>
+              <p className="truncate text-[14px] font-medium">{session.name ?? "লগইন করা ব্যবহারকারী"}</p>
               <p className="truncate text-[12.5px] text-muted-foreground">{session.email ?? "—"}</p>
             </div>
             <Button
@@ -260,70 +248,33 @@ export function SettingsPage() {
               variant="outline"
               className="ml-auto"
               onClick={() =>
-                void signOut().then(() => setStatus({ tone: "info", message: "Signed out on this device." }))
+                void signOut().then(() => setStatus({ tone: "info", message: "এই ডিভাইসে লগআউট করা হয়েছে।" }))
               }
             >
               <LogOutIcon className="size-3.5" />
-              Sign out
+              লগআউট
             </Button>
           </div>
-          <p className="text-[12.5px] leading-relaxed text-muted-foreground">
-            Signing out only clears this browser session — your progress stays in the database and returns when you sign
-            back in.
+          <p className="bn text-[12.5px] leading-relaxed text-muted-foreground">
+            লগআউট করলে শুধু এই ব্রাউজারের সেশন মুছে যায় — আপনার অগ্রগতি ডেটাবেসে থেকে যায় এবং আবার লগইন করলেই ফিরে আসে।
           </p>
         </CardContent>
       </Card>
 
-      <Card>
+      <Card className="border-destructive/30">
         <CardHeader>
-          <CardTitle>Dataset</CardTitle>
-          <CardDescription>
-            Version {data?.manifest.version} · live from Supabase · generated{" "}
-            {data ? formatRelative(data.manifest.generatedAt) : "—"}
+          <CardTitle className="flex items-center gap-1.5 text-destructive">
+            <TrashIcon className="size-3.5" />
+            অগ্রগতি মুছে ফেলুন
+          </CardTitle>
+          <CardDescription className="bn">
+            আপনার সব উত্তর, সংরক্ষিত প্রশ্ন, নোট, টপিক স্ট্যাটাস ও পরীক্ষার রেকর্ড ডেটাবেস থেকে মুছে যাবে — শুধু এই ডিভাইস থেকে নয়। ফেরাতে চাইলে আগে একটি ব্যাকআপ এক্সপোর্ট করে রাখুন।
           </CardDescription>
         </CardHeader>
-        <CardContent className="space-y-3.5">
-          <div className="grid gap-2 text-[13.5px] sm:grid-cols-3">
-            <div className="rounded-md border bg-muted/30 px-2.5 py-2">
-              <p className="text-[12px] uppercase tracking-[0.05em] text-muted-foreground">Total questions</p>
-              <p className="mt-0.5 font-medium tabular">{data?.manifest.counts.total.toLocaleString()}</p>
-            </div>
-            <div className="rounded-md border bg-muted/30 px-2.5 py-2">
-              <p className="text-[12px] uppercase tracking-[0.05em] text-muted-foreground">BCS</p>
-              <p className="mt-0.5 font-medium tabular">{data?.manifest.counts.bcs.toLocaleString()}</p>
-            </div>
-            <div className="rounded-md border bg-muted/30 px-2.5 py-2">
-              <p className="text-[12px] uppercase tracking-[0.05em] text-muted-foreground">NTRCA</p>
-              <p className="mt-0.5 font-medium tabular">{data?.manifest.counts.ntrca.toLocaleString()}</p>
-            </div>
-          </div>
-
-          <div className="space-y-2.5">
-            {data?.manifest.sources.map((source) => (
-              <div key={source.dataset} className="rounded-md border px-2.5 py-2">
-                <p className="text-[13.5px] font-medium">
-                  {source.dataset}
-                  <a
-                    href={source.url}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="ml-1.5 text-[12.5px] text-primary hover:underline"
-                  >
-                    repository
-                  </a>
-                </p>
-                <p className="mt-0.5 text-[12.5px] leading-relaxed text-muted-foreground">{source.license}</p>
-              </div>
-            ))}
-          </div>
-
-          <p className="text-[12.5px] leading-relaxed text-muted-foreground">
-            {data?.manifest.flags.total} imported rows carry a quality flag and {data?.manifest.duplicates.questions} are
-            duplicates. Refresh the database with <code className="font-mono">pnpm data:load</code>.
-          </p>
-          <Button size="sm" variant="outline" onClick={() => void reload()}>
-            <RefreshCwIcon className="size-3.5" />
-            Reload from database
+        <CardContent>
+          <Button size="sm" variant="destructive" onClick={() => setResetOpen(true)}>
+            <TrashIcon className="size-3.5" />
+            সব অগ্রগতি মুছুন
           </Button>
         </CardContent>
       </Card>
@@ -331,15 +282,14 @@ export function SettingsPage() {
       <Dialog open={resetOpen} onOpenChange={setResetOpen}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>Reset all progress?</DialogTitle>
-            <DialogDescription>
-              This deletes every answer record, bookmark, note, topic status and exam attempt for your account — in the
-              database, not just this device. Export a backup first if you might want it back.
+            <DialogTitle className="bn">সব অগ্রগতি মুছে ফেলবেন?</DialogTitle>
+            <DialogDescription className="bn">
+              এতে আপনার অ্যাকাউন্টের প্রতিটি উত্তর, সংরক্ষিত প্রশ্ন, নোট, টপিক স্ট্যাটাস ও পরীক্ষার রেকর্ড ডেটাবেস থেকে মুছে যাবে — শুধু এই ডিভাইস থেকে নয়। ফেরাতে চাইলে আগে একটি ব্যাকআপ এক্সপোর্ট করে রাখুন।
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
             <Button variant="outline" size="sm" onClick={() => setResetOpen(false)}>
-              Cancel
+              বাতিল
             </Button>
             <Button
               size="sm"
@@ -347,11 +297,11 @@ export function SettingsPage() {
               onClick={() => {
                 void resetProgress().then(() => {
                   setResetOpen(false)
-                  setStatus({ tone: "info", message: "Progress reset." })
+                  setStatus({ tone: "info", message: "অগ্রগতি মুছে ফেলা হয়েছে।" })
                 })
               }}
             >
-              Delete everything
+              সব মুছে ফেলুন
             </Button>
           </DialogFooter>
         </DialogContent>

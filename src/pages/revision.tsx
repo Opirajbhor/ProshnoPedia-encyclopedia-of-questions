@@ -4,17 +4,18 @@ import { Link } from "react-router-dom"
 
 import { PageHeader } from "@/components/common/page-header"
 import { StatCard } from "@/components/common/stat-card"
-import { ErrorState, LoadingState } from "@/components/common/states"
+import { ErrorState } from "@/components/common/states"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Progress } from "@/components/ui/progress"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { Skeleton } from "@/components/ui/skeleton"
 import { computeWeakSubjects, isRevisionDue } from "@/lib/analytics"
 import { useTrackQuestions } from "@/lib/hooks/use-dataset"
 import { useApp } from "@/lib/state/app-context"
 import type { ExamTrackId } from "@/lib/types"
-import { formatPercent } from "@/lib/utils"
+import { formatPercent, toBanglaDigits } from "@/lib/utils"
 
 export function RevisionPage() {
   const { data, settings } = useApp()
@@ -49,51 +50,64 @@ export function RevisionPage() {
     })
   }, [data])
 
+  const nameBnById = useMemo(
+    () => new Map((data?.manifest.subjects ?? []).map((subject) => [subject.id, subject.nameBn ?? subject.name])),
+    [data],
+  )
+
   const queue = [
     {
       key: "wrong",
       mode: "incorrect",
-      title: "Incorrect questions",
-      description: "Questions your last answer got wrong. Clear these first.",
+      title: "ভুল উত্তর",
+      description: "গতবার আপনার উত্তর ভুল হয়েছিল এমন প্রশ্ন। আগে এগুলোই শেষ করুন।",
       count: sets.wrong,
       icon: XCircleIcon,
       to: `/practice?track=${trackId}&mode=incorrect`,
+      actionLabel: "ভুল উত্তর",
+      actionVerb: "আবার করুন",
     },
     {
       key: "due",
       mode: "revision-due",
-      title: "Due for revision",
-      description: "Answered correctly before, scheduled to come back now.",
+      title: "রিভিশনের সময় হয়েছে",
+      description: "আগে সঠিক হয়েছিল, এখন আবার ফিরে আসার সময়।",
       count: sets.due,
       icon: CalendarClockIcon,
       to: `/practice?track=${trackId}&mode=revision-due`,
+      actionLabel: "রিভিশন বাকি",
+      actionVerb: "শুরু করুন",
     },
     {
       key: "bookmarked",
       mode: "bookmarked",
-      title: "Bookmarked",
-      description: "Saved questions, across every track.",
+      title: "সংরক্ষিত প্রশ্ন",
+      description: "আপনার সেভ করা প্রশ্ন, সব ট্র্যাক মিলিয়ে।",
       count: sets.bookmarked,
       icon: BookmarkIcon,
       to: `/practice?track=${trackId}&mode=bookmarked`,
+      actionLabel: "সংরক্ষিত",
+      actionVerb: "অনুশীলন করুন",
     },
     {
       key: "unanswered",
       mode: "unanswered",
-      title: "Never answered",
-      description: "Fresh questions in this track — the fastest way to widen coverage.",
+      title: "কখনো উত্তর দেওয়া হয়নি",
+      description: "এই ট্র্যাকের নতুন প্রশ্ন — কভারেজ বাড়ানোর দ্রুততম পথ।",
       count: sets.unanswered,
       icon: ClipboardXIcon,
       to: `/practice?track=${trackId}&mode=unanswered`,
+      actionLabel: "না-উত্তরা",
+      actionVerb: "শুরু করুন",
     },
   ]
 
   return (
     <div className="space-y-4">
       <PageHeader
-        title="Revision"
-        eyebrow="Fix what is weak"
-        description="A short, honest revision queue built from your own answer history — wrong answers first, then scheduled repeats."
+        title="রিভিশন"
+        eyebrow="দুর্বল জায়গা ঠিক করুন"
+        description="আপনার নিজের উত্তর-ইতিহাস থেকে তৈরি ছোট, সৎ একটি রিভিশন তালিকা — আগে ভুল উত্তর, তারপর নির্ধারিত পুনরাবৃত্তি।"
         actions={
           <Select value={trackId} onValueChange={(value) => setTrackId(value as ExamTrackId)}>
             <SelectTrigger className="w-48" size="sm">
@@ -102,7 +116,7 @@ export function RevisionPage() {
             <SelectContent>
               {data?.manifest.tracks.map((track) => (
                 <SelectItem key={track.id} value={track.id}>
-                  {track.name}
+                  {track.nameBn ?? track.name}
                 </SelectItem>
               ))}
             </SelectContent>
@@ -110,14 +124,14 @@ export function RevisionPage() {
         }
       />
 
-      {status === "error" ? <ErrorState message={error ?? "Could not load questions"} onRetry={reload} /> : null}
-      {status === "loading" ? <LoadingState label="Building your revision queue…" /> : null}
+      {status === "error" ? <ErrorState message={error ?? "প্রশ্ন লোড করা যায়নি"} onRetry={reload} /> : null}
+      {status === "loading" ? <RevisionSkeleton /> : null}
 
       <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard label="Wrong last time" value={sets.wrong} hint="Answer these first" icon={XCircleIcon} tone={sets.wrong > 0 ? "destructive" : "default"} />
-        <StatCard label="Due for revision" value={sets.due} hint="Scheduled repeats" icon={CalendarClockIcon} />
-        <StatCard label="Bookmarked" value={sets.bookmarked} hint="Saved by you" icon={BookmarkIcon} />
-        <StatCard label="Never answered" value={sets.unanswered} hint="Unseen questions in this track" icon={ClipboardXIcon} />
+        <StatCard label="গতবার ভুল" value={toBanglaDigits(sets.wrong)} hint="এগুলো সবার আগে দিন" icon={XCircleIcon} tone={sets.wrong > 0 ? "destructive" : "default"} />
+        <StatCard label="রিভিশনের সময়" value={toBanglaDigits(sets.due)} hint="নির্ধারিত পুনরাবৃত্তি" icon={CalendarClockIcon} />
+        <StatCard label="সংরক্ষিত" value={toBanglaDigits(sets.bookmarked)} hint="আপনার সেভ করা" icon={BookmarkIcon} />
+        <StatCard label="না-উত্তরা" value={toBanglaDigits(sets.unanswered)} hint="এই ট্র্যাকের অদেখা প্রশ্ন" icon={ClipboardXIcon} />
       </div>
 
       <div className="grid gap-2.5 sm:grid-cols-2">
@@ -129,17 +143,23 @@ export function RevisionPage() {
               </span>
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-1.5">
-                  <p className="text-[14.5px] font-medium">{item.title}</p>
-                  <Badge variant="outline">{item.count}</Badge>
+                  <p className="bn text-[14.5px] font-medium">{item.title}</p>
+                  <Badge variant="outline">{toBanglaDigits(item.count)}</Badge>
                 </div>
-                <p className="mt-0.5 text-[12.5px] leading-relaxed text-muted-foreground">{item.description}</p>
+                <p className="bn mt-0.5 text-[12.5px] leading-relaxed text-muted-foreground">{item.description}</p>
               </div>
-              <Button asChild size="xs" disabled={item.count === 0}>
-                <Link to={item.to}>
-                  <PlayIcon className="size-3" />
-                  Start
-                </Link>
-              </Button>
+              {item.count === 0 ? (
+                <Button size="xs" variant="outline" disabled>
+                  {item.actionLabel} ({toBanglaDigits(item.count)}) — {item.actionVerb}
+                </Button>
+              ) : (
+                <Button asChild size="xs">
+                  <Link to={item.to}>
+                    <PlayIcon className="size-3" />
+                    {item.actionLabel} ({toBanglaDigits(item.count)}) — {item.actionVerb}
+                  </Link>
+                </Button>
+              )}
             </CardContent>
           </Card>
         ))}
@@ -147,13 +167,13 @@ export function RevisionPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Weak subjects</CardTitle>
-          <CardDescription>Below 60% accuracy after at least five answers.</CardDescription>
+          <CardTitle className="bn">দুর্বল বিষয়</CardTitle>
+          <CardDescription className="bn">কমপক্ষে পাঁচটি উত্তর দেওয়ার পর যেসব বিষয়ে সঠিকতা ৬০% এর নিচে।</CardDescription>
         </CardHeader>
         <CardContent className="space-y-2">
           {weak.length === 0 ? (
-            <p className="text-[13.5px] leading-relaxed text-muted-foreground">
-              No subject is below the threshold yet. Answer more questions and this list fills itself from real results.
+            <p className="bn text-[13.5px] leading-relaxed text-muted-foreground">
+              এখনো কোনো বিষয় থ্রেশহোল্ডের নিচে নেই। আরও প্রশ্নের উত্তর দিন — আপনার আসল ফলাফল থেকেই এই তালিকা নিজে থেকে ভরে উঠবে।
             </p>
           ) : (
             weak.map((area) => (
@@ -161,19 +181,19 @@ export function RevisionPage() {
                 <div className="flex items-center justify-between text-[13.5px]">
                   <span className="flex items-center gap-1.5">
                     <TrendingDownIcon className="size-3.5 text-warning" />
-                    {area.subjectName}
+                    {nameBnById.get(area.subject) ?? area.subjectName}
                   </span>
                   <span className="tabular text-muted-foreground">
-                    {area.correct}/{area.attempted} · {formatPercent(area.accuracy)}
+                    {toBanglaDigits(area.correct)}/{toBanglaDigits(area.attempted)} · {toBanglaDigits(formatPercent(area.accuracy))}
                   </span>
                 </div>
                 <Progress value={area.accuracy} className="h-1" indicatorClassName="bg-warning" />
                 <div className="flex justify-end">
                   <Link
                     to={`/practice?track=${trackId}&subject=${area.subject}&mode=incorrect`}
-                    className="text-[12.5px] text-primary hover:underline"
+                    className="bn text-[12.5px] text-primary hover:underline"
                   >
-                    Practise mistakes
+                    ভুলগুলো অনুশীলন করুন
                   </Link>
                 </div>
               </div>
@@ -181,6 +201,39 @@ export function RevisionPage() {
           )}
         </CardContent>
       </Card>
+    </div>
+  )
+}
+
+function RevisionSkeleton() {
+  return (
+    <div className="space-y-4" aria-busy="true" aria-live="polite">
+      <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
+        {Array.from({ length: 4 }).map((_, index) => (
+          <Skeleton key={index} className="h-[74px] rounded-lg" />
+        ))}
+      </div>
+      <div className="grid gap-2.5 sm:grid-cols-2">
+        {Array.from({ length: 4 }).map((_, index) => (
+          <div key={index} className="rounded-lg border bg-card px-3.5 py-3">
+            <div className="flex items-start gap-3">
+              <Skeleton className="size-8 shrink-0 rounded-md" />
+              <div className="flex-1 space-y-2">
+                <Skeleton className="h-4 w-3/5" />
+                <Skeleton className="h-3 w-full" />
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+      <div className="rounded-lg border bg-card p-4">
+        <Skeleton className="mb-3 h-5 w-32" />
+        <div className="space-y-3">
+          {Array.from({ length: 3 }).map((_, index) => (
+            <Skeleton key={index} className="h-4 w-full" />
+          ))}
+        </div>
+      </div>
     </div>
   )
 }

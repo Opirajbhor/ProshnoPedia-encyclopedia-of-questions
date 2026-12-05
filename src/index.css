@@ -3,91 +3,106 @@
 @custom-variant dark (&:is(.dark *));
 
 :root {
-  --radius: 0.75rem;
+  --radius: 1rem;
 
-  /* Light grey canvas, white surfaces — the reference admin shell. */
-  --background: oklch(0.972 0.004 258);
-  --foreground: oklch(0.22 0.02 260);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.22 0.02 260);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.22 0.02 260);
+  /* Warm off-white canvas, white surfaces — friendly, not corporate. */
+  --background: #faf9f6;
+  --foreground: #1c2420;
+  --card: #ffffff;
+  --card-foreground: #1c2420;
+  --popover: #ffffff;
+  --popover-foreground: #1c2420;
 
-  --primary: oklch(0.45 0.14 262);
-  --primary-foreground: oklch(0.99 0.002 250);
-  --secondary: oklch(0.965 0.006 255);
-  --secondary-foreground: oklch(0.3 0.03 258);
-  --muted: oklch(0.966 0.005 255);
-  --muted-foreground: oklch(0.53 0.017 258);
-  --accent: oklch(0.955 0.012 255);
-  --accent-foreground: oklch(0.28 0.03 258);
-  --destructive: oklch(0.56 0.19 22);
-  --destructive-foreground: oklch(0.985 0.002 250);
-  --border: oklch(0.915 0.007 255);
-  --input: oklch(0.9 0.008 255);
-  --ring: oklch(0.45 0.14 262);
+  --primary: #0b8a5f;
+  --primary-foreground: #ffffff;
+  --primary-dark: #097350;
 
-  --success: oklch(0.57 0.15 154);
-  --success-foreground: oklch(0.99 0.002 250);
-  --warning: oklch(0.66 0.14 75);
-  --warning-foreground: oklch(0.24 0.03 60);
-  --info: oklch(0.55 0.11 235);
+  --secondary: #f2f1ec;
+  --secondary-foreground: #1c2420;
+  --muted: #f2f1ec;
+  --muted-foreground: #5c6660;
 
-  --chart-1: oklch(0.45 0.14 262);
-  --chart-2: oklch(0.57 0.15 154);
-  --chart-3: oklch(0.66 0.14 75);
-  --chart-4: oklch(0.56 0.19 22);
-  --chart-5: oklch(0.55 0.11 235);
+  /* `accent` stays a hover surface (shadcn uses it that way); solid amber for
+     streaks, badges and highlights is `highlight`, so a hover never turns orange. */
+  --accent: #fdf3e3;
+  --accent-foreground: #7a4a02;
+  --highlight: #f59e0b;
+  --highlight-foreground: #3a2a05;
 
-  /* Deep navy rail in both themes. */
-  --sidebar: oklch(0.245 0.05 266);
-  --sidebar-foreground: oklch(0.9 0.012 262);
-  --sidebar-muted: oklch(0.68 0.025 262);
-  --sidebar-accent: oklch(0.33 0.062 266);
-  --sidebar-border: oklch(0.31 0.045 266);
-  --sidebar-primary: oklch(0.76 0.14 258);
+  --destructive: #dc2626;
+  --destructive-foreground: #ffffff;
+  --destructive-soft: #fdecec;
+  --success: #16a34a;
+  --success-foreground: #ffffff;
+  --success-soft: #e7f6ee;
+  --warning: #d97706;
+  --warning-foreground: #3a2a05;
+  --info: #1d6fd6;
+
+  --border: #e7e5e0;
+  --input: #dedcd6;
+  --ring: #0b8a5f;
+
+  --chart-1: #0b8a5f;
+  --chart-2: #16a34a;
+  --chart-3: #f59e0b;
+  --chart-4: #dc2626;
+  --chart-5: #1d6fd6;
+
+  /* Desktop rail: the new palette, light and warm — no navy anywhere. */
+  --sidebar: #ffffff;
+  --sidebar-foreground: #1c2420;
+  --sidebar-muted: #5c6660;
+  --sidebar-accent: #e7f6ee;
+  --sidebar-border: #e7e5e0;
+  --sidebar-primary: #0b8a5f;
 }
 
 .dark {
-  --background: oklch(0.185 0.014 258);
-  --foreground: oklch(0.955 0.004 250);
-  --card: oklch(0.225 0.016 258);
-  --card-foreground: oklch(0.955 0.004 250);
-  --popover: oklch(0.235 0.016 258);
-  --popover-foreground: oklch(0.955 0.004 250);
+  --background: #101513;
+  --foreground: #edf2ef;
+  --card: #1a211d;
+  --card-foreground: #edf2ef;
+  --popover: #1a211d;
+  --popover-foreground: #edf2ef;
 
-  --primary: oklch(0.72 0.12 255);
-  --primary-foreground: oklch(0.19 0.02 258);
-  --secondary: oklch(0.28 0.018 258);
-  --secondary-foreground: oklch(0.94 0.004 250);
-  --muted: oklch(0.27 0.016 258);
-  --muted-foreground: oklch(0.71 0.014 255);
-  --accent: oklch(0.29 0.02 258);
-  --accent-foreground: oklch(0.95 0.004 250);
-  --destructive: oklch(0.66 0.17 22);
-  --destructive-foreground: oklch(0.19 0.02 258);
-  --border: oklch(0.31 0.016 258);
-  --input: oklch(0.33 0.016 258);
-  --ring: oklch(0.72 0.12 255);
+  --primary: #12a571;
+  --primary-foreground: #08120e;
+  --primary-dark: #0f8c60;
+  --secondary: #232b27;
+  --secondary-foreground: #edf2ef;
+  --muted: #232b27;
+  --muted-foreground: #a9b4ae;
+  --accent: #232b27;
+  --accent-foreground: #edf2ef;
+  --highlight: #f59e0b;
+  --highlight-foreground: #2a1d02;
+  --destructive: #f87171;
+  --destructive-foreground: #1a0b0b;
+  --destructive-soft: #3a1d1d;
+  --border: #2a322d;
+  --input: #333c36;
+  --ring: #12a571;
 
-  --success: oklch(0.7 0.14 155);
-  --success-foreground: oklch(0.19 0.02 258);
-  --warning: oklch(0.76 0.13 75);
-  --warning-foreground: oklch(0.22 0.02 60);
-  --info: oklch(0.7 0.1 235);
+  --success: #34d399;
+  --success-foreground: #05170f;
+  --success-soft: #17301f;
+  --warning: #fbbf24;
+  --warning-foreground: #2a1d02;
+  --info: #60a5fa;
 
-  --chart-1: oklch(0.72 0.12 255);
-  --chart-2: oklch(0.7 0.14 155);
-  --chart-3: oklch(0.76 0.13 75);
-  --chart-4: oklch(0.66 0.17 22);
-  --chart-5: oklch(0.7 0.1 235);
+  --chart-1: #12a571;
+  --chart-2: #34d399;
+  --chart-3: #f59e0b;
+  --chart-4: #f87171;
+  --chart-5: #60a5fa;
 
-  --sidebar: oklch(0.2 0.042 266);
-  --sidebar-foreground: oklch(0.9 0.012 262);
-  --sidebar-muted: oklch(0.66 0.025 262);
-  --sidebar-accent: oklch(0.28 0.05 266);
-  --sidebar-border: oklch(0.27 0.04 266);
-  --sidebar-primary: oklch(0.78 0.13 256);
+  --sidebar: #141a17;
+  --sidebar-foreground: #edf2ef;
+  --sidebar-muted: #a9b4ae;
+  --sidebar-accent: #1e2622;
+  --sidebar-border: #262f29;
+  --sidebar-primary: #12a571;
 }
 
 @theme inline {
@@ -99,19 +114,24 @@
   --color-popover-foreground: var(--popover-foreground);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
+  --color-primary-dark: var(--primary-dark);
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
   --color-muted: var(--muted);
   --color-muted-foreground: var(--muted-foreground);
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
+  --color-highlight: var(--highlight);
+  --color-highlight-foreground: var(--highlight-foreground);
   --color-destructive: var(--destructive);
   --color-destructive-foreground: var(--destructive-foreground);
+  --color-destructive-soft: var(--destructive-soft);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
   --color-success: var(--success);
   --color-success-foreground: var(--success-foreground);
+  --color-success-soft: var(--success-soft);
   --color-warning: var(--warning);
   --color-warning-foreground: var(--warning-foreground);
   --color-info: var(--info);
@@ -135,11 +155,12 @@
   /* One knob for the app's airiness: every pad, gap and control height is spacing-based. */
   --spacing: 0.27rem;
 
-  --shadow-card: 0 1px 2px 0 oklch(0.2 0.03 260 / 0.05);
-  --shadow-raised: 0 6px 16px -6px oklch(0.2 0.03 260 / 0.18);
+  --shadow-card: 0 1px 2px 0 rgb(28 36 32 / 0.05);
+  --shadow-raised: 0 8px 20px -8px rgb(28 36 32 / 0.18);
 
-  --font-sans: "Inter", "Noto Sans Bengali", "Hind Siliguri", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --font-bangla: "Noto Sans Bengali", "Hind Siliguri", "Nirmala UI", "Vrinda", sans-serif;
+  /* Hind Siliguri leads: it is the friendlier Bangla face and it renders Latin too. */
+  --font-sans: "Hind Siliguri", "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-bangla: "Hind Siliguri", "Noto Sans Bengali", "Nirmala UI", "Vrinda", sans-serif;
   --font-mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
 }
 
@@ -165,7 +186,7 @@
   .bn,
   [lang="bn"] {
     font-family: var(--font-bangla);
-    line-height: 1.8;
+    line-height: 1.85;
   }
 
   h1,
@@ -188,4 +209,10 @@
 
 @utility tabular {
   font-variant-numeric: tabular-nums;
+}
+
+/* Reading matter: lessons, notes and question explanations. 18px at 1.85. */
+@utility reading {
+  font-size: 1.0625rem;
+  line-height: 1.85;
 }

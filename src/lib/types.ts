@@ -19,6 +19,7 @@ export type QuestionFlag =
   | "empty-option"
   | "empty-question-text"
   | "answer-out-of-range"
+  | "options-repeated"
 
 export type Difficulty = "easy" | "medium" | "hard"
 

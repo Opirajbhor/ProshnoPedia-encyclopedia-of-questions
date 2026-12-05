@@ -21,12 +21,53 @@ import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Switch } from "@/components/ui/switch"
 import { attemptProgress, buildAttempt } from "@/lib/exam/builder"
-import { loadTrackQuestions } from "@/lib/data/dataset"
+import { loadRandomQuestionPool, loadTrackQuestionPool } from "@/lib/data/dataset"
 import { useApp } from "@/lib/state/app-context"
 import type { AttemptConfig, AttemptType, ExamTrackId, Question } from "@/lib/types"
-import { clamp, formatDuration, formatPercent, formatRelative } from "@/lib/utils"
+import { clamp, formatPercent, toBanglaDigits } from "@/lib/utils"
 
 type Scope = "mock" | "subject" | "custom" | "topic"
+
+const TYPE_LABEL: Record<AttemptType, string> = {
+  mock: "পূর্ণ মক",
+  subject: "বিষয়ভিত্তিক",
+  custom: "কাস্টম",
+  topic: "টপিক",
+  practice: "অনুশীলন",
+}
+
+/**
+ * A preset mock only ever consumes its own question count. Read that many rows
+ * plus a margin (so the missing-answer / flagged filters cannot starve the
+ * paper) instead of the whole track.
+ */
+const MOCK_POOL_MARGIN = 100
+
+/** Relative time in Bengali with Bangla digits (keeps the screen free of English). */
+function formatRelativeBn(iso: string | null | undefined): string {
+  if (!iso) return "—"
+  const then = new Date(iso).getTime()
+  if (Number.isNaN(then)) return "—"
+  const diff = Date.now() - then
+  if (diff < 60_000) return "এইমাত্র"
+  const minutes = Math.floor(diff / 60_000)
+  if (minutes < 60) return `${toBanglaDigits(minutes)} মিনিট আগে`
+  const hours = Math.floor(minutes / 60)
+  if (hours < 24) return `${toBanglaDigits(hours)} ঘণ্টা আগে`
+  const days = Math.floor(hours / 24)
+  return `${toBanglaDigits(days)} দিন আগে`
+}
+
+/** Duration in Bengali units (e.g. "১ ঘণ্টা ২০ মিনিট"). */
+function formatDurationBn(totalSeconds: number): string {
+  const seconds = Math.max(0, Math.round(totalSeconds))
+  const h = Math.floor(seconds / 3600)
+  const m = Math.floor((seconds % 3600) / 60)
+  const s = seconds % 60
+  if (h > 0) return `${toBanglaDigits(h)} ঘণ্টা ${toBanglaDigits(m)} মিনিট`
+  if (m > 0) return `${toBanglaDigits(m)} মিনিট ${toBanglaDigits(s)} সেকেন্ড`
+  return `${toBanglaDigits(s)} সেকেন্ড`
+}
 
 export function ExamsPage() {
   const { data, settings, saveAttempt, deleteAttempt } = useApp()
@@ -71,12 +112,14 @@ export function ExamsPage() {
     let active = true
     setLoading(true)
     setError(null)
-    loadTrackQuestions(track, data.manifest.version)
+    /* The dialog shows an exact "after filters N found" count, so it needs the
+       whole track — read through the paged loader rather than one 7 MB RPC. */
+    loadTrackQuestionPool(track.id)
       .then((list) => {
         if (active) setQuestions(list)
       })
       .catch((caught: unknown) => {
-        if (active) setError(caught instanceof Error ? caught.message : "Could not load questions")
+        if (active) setError(caught instanceof Error ? caught.message : "প্রশ্ন লোড করা যায়নি")
       })
       .finally(() => {
         if (active) setLoading(false)
@@ -101,19 +144,66 @@ export function ExamsPage() {
   const inProgress = attempts.filter((attempt) => attempt.status === "in-progress")
   const submitted = attempts.filter((attempt) => attempt.status === "submitted")
 
+  /** Start a full mock for a track straight from a ready-made card. */
+  async function startPaper(paperTrackId: ExamTrackId) {
+    if (!data) return
+    const paperTrack = data.manifest.tracks.find((entry) => entry.id === paperTrackId)
+    if (!paperTrack) return
+    const paperPattern = data.patterns.find((entry) => entry.id === paperTrack.patternId) ?? null
+    const mockCount = paperPattern?.questionCount ?? paperTrack.questionCount ?? 100
+    setStarting(true)
+    setError(null)
+    try {
+      /* A preset mock needs only `mockCount` rows, not the whole track — and the
+         page is picked at random so the paper is not drawn from the oldest exams. */
+      const list = await loadRandomQuestionPool({ trackIds: [paperTrackId], need: mockCount + MOCK_POOL_MARGIN })
+      let paperPool = list.filter((question) => question.answer !== null)
+      if (settings.skipFlagged) {
+        paperPool = paperPool.filter(
+          (question) => !question.flags.includes("answer-conflict") && !question.flags.includes("missing-answer"),
+        )
+      }
+      if (settings.skipDuplicates) paperPool = paperPool.filter((question) => !question.flags.includes("duplicate"))
+      if (paperPool.length === 0) return
+      const attempt = buildAttempt({
+        type: "mock",
+        track: paperTrack,
+        title: `${paperTrack.nameBn || paperTrack.name} — পূর্ণ মক`,
+        pool: paperPool,
+        config: {
+          questionCount: mockCount,
+          durationMinutes: paperPattern?.durationMinutes ?? 60,
+          negativeMarkPerWrong: paperPattern?.negativeMarkPerWrong ?? 0.5,
+          marksPerQuestion: paperPattern?.marksPerQuestion ?? 1,
+          shuffleQuestions: true,
+          shuffleOptions: false,
+          reviewAllowed: true,
+          showExplanationImmediately: false,
+        },
+        subject: null,
+      })
+      await saveAttempt(attempt)
+      navigate(`/exams/${attempt.id}`)
+    } catch (caught: unknown) {
+      setError(caught instanceof Error ? caught.message : "প্রশ্ন লোড করা যায়নি")
+    } finally {
+      setStarting(false)
+    }
+  }
+
   async function start() {
     if (!track) return
     setStarting(true)
     try {
       const type: AttemptType = scope === "mock" ? "mock" : scope === "subject" ? "subject" : "custom"
-      const subjectLabel = subjectId === "all" ? null : data?.manifest.subjects.find((entry) => entry.id === subjectId)?.name
+      const subjectLabel = subjectId === "all" ? null : data?.manifest.subjects.find((entry) => entry.id === subjectId)?.nameBn
       const attempt = buildAttempt({
         type,
         track,
         title:
           scope === "mock"
-            ? `${track.name} — full mock`
-            : `${track.name} — ${subjectLabel ?? "mixed"} test`,
+            ? `${track.nameBn || track.name} — পূর্ণ মক`
+            : `${track.nameBn || track.name} — ${subjectLabel ?? "মিশ্র"} পরীক্ষা`,
         pool,
         config: {
           ...config,
@@ -133,22 +223,66 @@ export function ExamsPage() {
   return (
     <div className="space-y-4">
       <PageHeader
-        title="Examinations"
-        eyebrow="Timed practice"
-        description="Full mocks, subject tests and custom papers. Every attempt is saved, resumable, and scored with the marking rules you choose."
+        title="পরীক্ষা"
+        eyebrow="সময়বদ্ধ অনুশীলন"
+        description="পূর্ণ মক, বিষয়ভিত্তিক ও কাস্টম প্রশ্নপত্র। প্রতিটি পরীক্ষা সংরক্ষিত থাকে, পরে চালিয়ে যাওয়া যায় এবং আপনার বেছে নেওয়া নম্বর-নিয়মে মূল্যায়ন হয়।"
         actions={
-          <Button size="sm" onClick={() => setOpen(true)}>
+          <Button size="sm" className="bn" onClick={() => setOpen(true)}>
             <PlusIcon className="size-3.5" />
-            New exam
+            নতুন পরীক্ষা
           </Button>
         }
       />
 
+      <section className="space-y-3">
+        <div className="min-w-0">
+          <h2 className="bn text-[16px] font-semibold tracking-tight">প্রস্তুত পরীক্ষা</h2>
+          <p className="bn mt-0.5 text-[13px] text-muted-foreground">
+            এক ট্যাপেই পুরো মক শুরু করুন। শুরু করলে টাইমার চালু হয়ে যাবে।
+          </p>
+        </div>
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {data?.manifest.tracks.map((entry) => {
+            const trackPattern = data.patterns.find((item) => item.id === entry.patternId) ?? null
+            const questionCount = trackPattern?.questionCount ?? entry.questionCount
+            const duration = trackPattern?.durationMinutes ?? 60
+            const negative = trackPattern?.negativeMarkPerWrong ?? 0
+            return (
+              <Card key={entry.id}>
+                <CardHeader>
+                  <CardTitle className="bn text-[15px]">{entry.nameBn || entry.name}</CardTitle>
+                  <CardDescription className="bn">{entry.description}</CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-3">
+                  <div className="flex flex-wrap gap-1.5">
+                    <Badge variant="outline" className="bn tabular">
+                      {toBanglaDigits(questionCount)}টি প্রশ্ন
+                    </Badge>
+                    <Badge variant="outline" className="bn tabular">
+                      {toBanglaDigits(duration)} মিনিট
+                    </Badge>
+                    {negative > 0 ? (
+                      <Badge variant="outline" className="bn tabular">
+                        প্রতি ভুলে −{toBanglaDigits(negative)}
+                      </Badge>
+                    ) : null}
+                  </div>
+                  <Button className="bn w-full" onClick={() => void startPaper(entry.id)} disabled={starting}>
+                    <PlayIcon className="size-3.5" />
+                    শুরু করুন
+                  </Button>
+                </CardContent>
+              </Card>
+            )
+          })}
+        </div>
+      </section>
+
       {inProgress.length > 0 ? (
         <Card>
           <CardHeader>
-            <CardTitle>In progress</CardTitle>
-            <CardDescription>Saved automatically — open an attempt to continue where you left off.</CardDescription>
+            <CardTitle className="bn">চলমান পরীক্ষা</CardTitle>
+            <CardDescription className="bn">স্বয়ংক্রিয়ভাবে সংরক্ষিত — যেখানে থেমেছিলেন সেখান থেকে চালিয়ে যান।</CardDescription>
           </CardHeader>
           <CardContent className="space-y-2.5">
             {inProgress.map((attempt) => {
@@ -157,18 +291,19 @@ export function ExamsPage() {
                 <div key={attempt.id} className="flex flex-wrap items-center justify-between gap-2 rounded-md border px-2.5 py-2">
                   <div className="min-w-0">
                     <p className="truncate text-[14px] font-medium">{attempt.title}</p>
-                    <p className="text-[12.5px] text-muted-foreground tabular">
-                      {progress.answered}/{progress.total} answered · started {formatRelative(attempt.startedAt)}
+                    <p className="bn text-[12.5px] text-muted-foreground tabular">
+                      {toBanglaDigits(progress.answered)}/{toBanglaDigits(progress.total)} উত্তর দেওয়া হয়েছে · শুরু{" "}
+                      {formatRelativeBn(attempt.startedAt)}
                     </p>
                   </div>
                   <div className="flex items-center gap-1.5">
-                    <Button size="xs" variant="ghost" onClick={() => void deleteAttempt(attempt.id)}>
+                    <Button size="xs" variant="ghost" onClick={() => void deleteAttempt(attempt.id)} aria-label="পরীক্ষা মুছুন">
                       <TrashIcon className="size-3.5" />
                     </Button>
-                    <Button asChild size="xs">
+                    <Button asChild size="xs" className="bn">
                       <Link to={`/exams/${attempt.id}`}>
                         <PlayIcon className="size-3" />
-                        Resume
+                        চালিয়ে যান
                       </Link>
                     </Button>
                   </div>
@@ -181,19 +316,21 @@ export function ExamsPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle>History</CardTitle>
-          <CardDescription>{submitted.length} submitted attempt{submitted.length === 1 ? "" : "s"}.</CardDescription>
+          <CardTitle className="bn">পরীক্ষার ইতিহাস</CardTitle>
+          <CardDescription className="bn">
+            {toBanglaDigits(submitted.length)}টি পরীক্ষা জমা দেওয়া হয়েছে।
+          </CardDescription>
         </CardHeader>
         <CardContent className="p-0">
           {submitted.length === 0 ? (
             <div className="p-3">
               <EmptyState
                 icon={TrophyIcon}
-                title="No exams taken yet"
-                description="Start with a full BCS mock, or a 30-question subject test if you want a shorter session."
+                title="এখনো কোনো পরীক্ষা দেওয়া হয়নি"
+                description="একটি পূর্ণ বিসিএস মক দিয়ে শুরু করুন, বা ছোট করে ৩০ প্রশ্নের বিষয়ভিত্তিক পরীক্ষা নিন।"
                 action={
-                  <Button size="sm" onClick={() => setOpen(true)}>
-                    Set up an exam
+                  <Button size="sm" className="bn" onClick={() => setOpen(true)}>
+                    পরীক্ষা সাজান
                   </Button>
                 }
               />
@@ -203,11 +340,11 @@ export function ExamsPage() {
               <table className="w-full text-[13.5px]">
                 <thead className="bg-muted/50 text-left text-[12px] uppercase tracking-[0.05em] text-muted-foreground">
                   <tr>
-                    <th className="px-4 py-3 font-medium">Exam</th>
-                    <th className="px-4 py-3 font-medium">Date</th>
-                    <th className="px-4 py-3 text-right font-medium">Score</th>
-                    <th className="px-4 py-3 text-right font-medium">Accuracy</th>
-                    <th className="px-4 py-3 text-right font-medium">Time</th>
+                    <th className="bn px-4 py-3 font-medium">পরীক্ষা</th>
+                    <th className="bn px-4 py-3 font-medium">তারিখ</th>
+                    <th className="bn px-4 py-3 text-right font-medium">স্কোর</th>
+                    <th className="bn px-4 py-3 text-right font-medium">সঠিকতা</th>
+                    <th className="bn px-4 py-3 text-right font-medium">সময়</th>
                     <th className="px-4 py-3 text-right font-medium"> </th>
                   </tr>
                 </thead>
@@ -218,20 +355,29 @@ export function ExamsPage() {
                         <Link to={`/exams/${attempt.id}/result`} className="font-medium hover:text-primary">
                           {attempt.title}
                         </Link>
-                        <span className="ml-1.5">
-                          <Badge variant="outline">{attempt.type}</Badge>
+                        <span className="bn ml-1.5">
+                          <Badge variant="outline">{TYPE_LABEL[attempt.type]}</Badge>
                         </span>
                       </td>
-                      <td className="px-4 py-3 text-muted-foreground">{formatRelative(attempt.submittedAt)}</td>
+                      <td className="bn px-4 py-3 text-muted-foreground">{formatRelativeBn(attempt.submittedAt)}</td>
                       <td className="px-4 py-3 text-right tabular">
-                        {attempt.result ? `${attempt.result.obtainedMarks} / ${attempt.result.totalMarks}` : "—"}
+                        {attempt.result
+                          ? `${toBanglaDigits(attempt.result.obtainedMarks)} / ${toBanglaDigits(attempt.result.totalMarks)}`
+                          : "—"}
                       </td>
-                      <td className="px-4 py-3 text-right tabular">{formatPercent(attempt.result?.accuracy ?? 0)}</td>
+                      <td className="px-4 py-3 text-right tabular">
+                        {toBanglaDigits(formatPercent(attempt.result?.accuracy ?? 0))}
+                      </td>
                       <td className="px-4 py-3 text-right tabular text-muted-foreground">
-                        {formatDuration(attempt.result?.timeConsumedSeconds ?? 0)}
+                        {formatDurationBn(attempt.result?.timeConsumedSeconds ?? 0)}
                       </td>
                       <td className="px-4 py-3 text-right">
-                        <Button size="xs" variant="ghost" onClick={() => void deleteAttempt(attempt.id)} aria-label="Delete attempt">
+                        <Button
+                          size="xs"
+                          variant="ghost"
+                          onClick={() => void deleteAttempt(attempt.id)}
+                          aria-label="পরীক্ষা মুছুন"
+                        >
                           <TrashIcon className="size-3.5" />
                         </Button>
                       </td>
@@ -247,16 +393,16 @@ export function ExamsPage() {
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="sm:max-w-xl">
           <DialogHeader>
-            <DialogTitle>New examination</DialogTitle>
-            <DialogDescription>
-              Marking rules are taken from the exam pattern below, and you can change every value for this attempt.
+            <DialogTitle className="bn">নতুন পরীক্ষা</DialogTitle>
+            <DialogDescription className="bn">
+              নিচের পরীক্ষা-নমুনা থেকেই নম্বর-নিয়ম নেওয়া হয়; চাইলে এই পরীক্ষার জন্য প্রতিটি মান বদলে নিতে পারেন।
             </DialogDescription>
           </DialogHeader>
 
           <div className="grid gap-3">
             <div className="grid gap-2 sm:grid-cols-2">
               <div className="space-y-2.5">
-                <Label>Examination</Label>
+                <Label className="bn">পরীক্ষা</Label>
                 <Select
                   value={trackId}
                   onValueChange={(value) => {
@@ -270,24 +416,24 @@ export function ExamsPage() {
                   <SelectContent>
                     {data?.manifest.tracks.map((entry) => (
                       <SelectItem key={entry.id} value={entry.id}>
-                        {entry.name}
+                        {entry.nameBn || entry.name}
                       </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
               </div>
               <div className="space-y-2.5">
-                <Label>Type</Label>
+                <Label className="bn">ধরন</Label>
                 <Select value={scope} onValueChange={(value) => setScope(value as Scope)}>
                   <SelectTrigger>
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="mock">Full mock</SelectItem>
-                    <SelectItem value="subject">Subject test</SelectItem>
-                    <SelectItem value="custom">Custom</SelectItem>
+                    <SelectItem value="mock">পূর্ণ মক</SelectItem>
+                    <SelectItem value="subject">বিষয়ভিত্তিক পরীক্ষা</SelectItem>
+                    <SelectItem value="custom">কাস্টম</SelectItem>
                     <SelectItem value="topic" disabled>
-                      Topic test — no topic-classified questions
+                      টপিক পরীক্ষা — টপিক-ভিত্তিক প্রশ্ন নেই
                     </SelectItem>
                   </SelectContent>
                 </Select>
@@ -296,18 +442,18 @@ export function ExamsPage() {
 
             {scope !== "mock" ? (
               <div className="space-y-2.5">
-                <Label>Subject</Label>
+                <Label className="bn">বিষয়</Label>
                 <Select value={subjectId} onValueChange={setSubjectId}>
                   <SelectTrigger>
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="all">Mixed (all subjects)</SelectItem>
+                    <SelectItem value="all">মিশ্র (সব বিষয়)</SelectItem>
                     {data?.manifest.subjects
                       .filter((subject) => track?.subjects.includes(subject.id))
                       .map((subject) => (
                         <SelectItem key={subject.id} value={subject.id}>
-                          {subject.name}
+                          {subject.nameBn || subject.name}
                         </SelectItem>
                       ))}
                   </SelectContent>
@@ -317,7 +463,9 @@ export function ExamsPage() {
 
             <div className="grid grid-cols-2 gap-2">
               <div className="space-y-2.5">
-                <Label htmlFor="exam-count">Questions</Label>
+                <Label htmlFor="exam-count" className="bn">
+                  প্রশ্নসংখ্যা
+                </Label>
                 <Input
                   id="exam-count"
                   type="number"
@@ -327,12 +475,14 @@ export function ExamsPage() {
                     setConfig({ ...config, questionCount: Number(event.target.value) || 1 })
                   }
                 />
-                <p className="text-[12px] text-muted-foreground">
-                  {loading ? "Loading pool…" : `${pool.length} available after filters`}
+                <p className="bn text-[12px] text-muted-foreground">
+                  {loading ? "প্রশ্ন লোড হচ্ছে…" : `ফিল্টারের পর ${toBanglaDigits(pool.length)}টি পাওয়া গেছে`}
                 </p>
               </div>
               <div className="space-y-2.5">
-                <Label htmlFor="exam-minutes">Duration (minutes)</Label>
+                <Label htmlFor="exam-minutes" className="bn">
+                  সময় (মিনিট)
+                </Label>
                 <Input
                   id="exam-minutes"
                   type="number"
@@ -343,10 +493,12 @@ export function ExamsPage() {
                     setConfig({ ...config, durationMinutes: Number(event.target.value) || 1 })
                   }
                 />
-                <p className="text-[12px] text-muted-foreground">Timed; auto-submits at zero.</p>
+                <p className="bn text-[12px] text-muted-foreground">নির্ধারিত সময় শেষ হলে স্বয়ংক্রিয়ভাবে জমা হবে।</p>
               </div>
               <div className="space-y-2.5">
-                <Label htmlFor="exam-negative">Negative per wrong</Label>
+                <Label htmlFor="exam-negative" className="bn">
+                  প্রতি ভুলে নেগেটিভ
+                </Label>
                 <Input
                   id="exam-negative"
                   type="number"
@@ -359,7 +511,9 @@ export function ExamsPage() {
                 />
               </div>
               <div className="space-y-2.5">
-                <Label htmlFor="exam-marks">Marks per question</Label>
+                <Label htmlFor="exam-marks" className="bn">
+                  প্রতি প্রশ্নে নম্বর
+                </Label>
                 <Input
                   id="exam-marks"
                   type="number"
@@ -373,66 +527,66 @@ export function ExamsPage() {
               </div>
             </div>
 
-            <div className="space-y-2.5 rounded-md border bg-muted/30 px-2.5 py-2">
-              <div className="flex items-center gap-2">
+            <div className="space-y-3 rounded-md border bg-muted/30 px-2.5 py-2.5">
+              <div className="flex items-start gap-2">
                 <Switch
                   id="shuffle-questions"
                   checked={config.shuffleQuestions}
                   onCheckedChange={(checked) => setConfig({ ...config, shuffleQuestions: checked })}
                 />
-                <Label htmlFor="shuffle-questions" className="text-[13px]">
-                  Shuffle question order
+                <Label htmlFor="shuffle-questions" className="bn text-[13px]">
+                  প্রশ্নের ক্রম এলোমেলো করুন
                 </Label>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex items-start gap-2">
                 <Switch
                   id="shuffle-options"
                   checked={config.shuffleOptions}
                   onCheckedChange={(checked) => setConfig({ ...config, shuffleOptions: checked })}
                 />
-                <Label htmlFor="shuffle-options" className="text-[13px]">
-                  Shuffle options within each question
+                <Label htmlFor="shuffle-options" className="bn text-[13px]">
+                  প্রতিটি প্রশ্নের অপশন এলোমেলো করুন
                 </Label>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex items-start gap-2">
                 <Switch
                   id="review-allowed"
                   checked={config.reviewAllowed}
                   onCheckedChange={(checked) => setConfig({ ...config, reviewAllowed: checked })}
                 />
-                <Label htmlFor="review-allowed" className="text-[13px]">
-                  Allow full answer review after submission
+                <Label htmlFor="review-allowed" className="bn text-[13px]">
+                  জমা দেওয়ার পর পূর্ণ উত্তর রিভিউ দেখান
                 </Label>
               </div>
             </div>
 
             {pattern ? (
-              <p className="flex items-start gap-1.5 text-[12px] leading-relaxed text-muted-foreground">
+              <p className="bn flex items-start gap-1.5 text-[12px] leading-relaxed text-muted-foreground">
                 <ClockIcon className="mt-0.5 size-3 shrink-0" />
-                {pattern.name}: {pattern.questionCount} questions · {pattern.durationMinutes} min · −
-                {pattern.negativeMarkPerWrong} per wrong. {pattern.note}
+                {pattern.name}: {toBanglaDigits(pattern.questionCount)}টি প্রশ্ন · {toBanglaDigits(pattern.durationMinutes)}{" "}
+                মিনিট · প্রতি ভুলে −{toBanglaDigits(pattern.negativeMarkPerWrong)}। {pattern.note}
               </p>
             ) : null}
-            {error ? <p className="text-[12.5px] text-destructive">{error}</p> : null}
-            {loading ? <LoadingState label="Loading questions…" /> : null}
+            {error ? <p className="bn text-[12.5px] text-destructive">{error}</p> : null}
+            {loading ? <LoadingState label="প্রশ্ন লোড হচ্ছে…" /> : null}
           </div>
 
           <DialogFooter>
-            <Button variant="outline" size="sm" onClick={() => setOpen(false)}>
-              Cancel
+            <Button variant="outline" size="sm" className="bn" onClick={() => setOpen(false)}>
+              বাতিল
             </Button>
-            <Button size="sm" onClick={() => void start()} disabled={loading || starting || pool.length === 0}>
+            <Button size="sm" className="bn" onClick={() => void start()} disabled={loading || starting || pool.length === 0}>
               <PlayIcon className="size-3.5" />
-              Start exam
+              পরীক্ষা শুরু করুন
             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
 
       {data && data.attempts.length === 0 ? (
-        <p className="text-[12.5px] text-muted-foreground">
-          Tip: these patterns are presets. If your circular differs, change questions, duration or negative marking
-          before starting — the attempt stores its own rules.
+        <p className="bn text-[12.5px] leading-relaxed text-muted-foreground">
+          টিপস: এই নমুনাগুলো কেবল প্রিসেট। আপনার সার্কুলার আলাদা হলে শুরু করার আগে প্রশ্নসংখ্যা, সময় বা নেগেটিভ নম্বর বদলে নিন — প্রতিটি
+          পরীক্ষা নিজের নিয়ম সংরক্ষণ করে।
         </p>
       ) : null}
     </div>

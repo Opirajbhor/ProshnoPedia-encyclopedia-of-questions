@@ -17,12 +17,12 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import { loadTrackQuestions } from "@/lib/data/dataset"
+import { loadQuestionsByIds } from "@/lib/data/dataset"
 import { remainingSeconds } from "@/lib/exam/builder"
 import { scoreAttempt } from "@/lib/exam/scoring"
 import { useApp } from "@/lib/state/app-context"
 import type { Attempt, Question } from "@/lib/types"
-import { assetUrl, cn, isBangla } from "@/lib/utils"
+import { assetUrl, cn, isBangla, toBanglaDigits } from "@/lib/utils"
 
 const LETTERS = ["A", "B", "C", "D"]
 
@@ -43,24 +43,33 @@ export function ExamRunPage() {
     setDraft(attempt)
   }, [attempt?.id])
 
+  /*
+   * The ids an attempt carries are fixed once it is built, so keying the load on
+   * them keeps it from re-running on every autosave (the old whole-track read was
+   * cached; a by-id read is not).
+   */
+  const attemptQuestionIds = useMemo(
+    () => attempt?.questions.map((entry) => entry.questionId) ?? [],
+    [attempt?.questions],
+  )
+
   useEffect(() => {
-    if (!data || !attempt) return
-    const track = data.manifest.tracks.find((entry) => entry.id === attempt.trackId)
-    if (!track) return
+    if (attemptQuestionIds.length === 0) return
     let active = true
-    loadTrackQuestions(track, data.manifest.version)
+    /* Resolve exactly the questions this attempt stored — never the whole track. */
+    loadQuestionsByIds(attemptQuestionIds)
       .then((list) => {
         if (!active) return
         const byId = new Map(list.map((question) => [question.id, question]))
-        setQuestions(attempt.questions.map((entry) => byId.get(entry.questionId)).filter((q): q is Question => Boolean(q)))
+        setQuestions(attemptQuestionIds.map((id) => byId.get(id)).filter((q): q is Question => Boolean(q)))
       })
       .catch((caught: unknown) => {
-        if (active) setError(caught instanceof Error ? caught.message : "Could not load this exam's questions")
+        if (active) setError(caught instanceof Error ? caught.message : "এই পরীক্ষার প্রশ্ন লোড করা যায়নি")
       })
     return () => {
       active = false
     }
-  }, [data, attempt])
+  }, [attemptQuestionIds])
 
   const current = draft?.questions[draft.index] ?? null
 
@@ -132,11 +141,11 @@ export function ExamRunPage() {
     return (
       <EmptyState
         icon={AlertTriangleIcon}
-        title="Exam not found"
-        description="This attempt is no longer stored on this device. It may have been deleted, or the backup was restored without it."
+        title="পরীক্ষা পাওয়া যায়নি"
+        description="এই অ্যাটেম্পট আর এই ডিভাইসে নেই। এটি মুছে ফেলা হয়েছে, বা ব্যাকআপ ফেরানোর সময় এটিও সঙ্গে আসেনি।"
         action={
-          <Button asChild size="sm">
-            <Link to="/exams">Back to examinations</Link>
+          <Button asChild size="sm" className="bn">
+            <Link to="/exams">পরীক্ষার তালিকায় ফিরুন</Link>
           </Button>
         }
       />
@@ -147,11 +156,11 @@ export function ExamRunPage() {
     return (
       <EmptyState
         icon={SendIcon}
-        title="This exam is already submitted"
-        description="Open the result to review your answers."
+        title="এই পরীক্ষা ইতিমধ্যেই জমা দেওয়া হয়েছে"
+        description="উত্তরগুলো দেখতে ফলাফল খুলুন।"
         action={
-          <Button asChild size="sm">
-            <Link to={`/exams/${attempt.id}/result`}>View result</Link>
+          <Button asChild size="sm" className="bn">
+            <Link to={`/exams/${attempt.id}/result`}>ফলাফল দেখুন</Link>
           </Button>
         }
       />
@@ -159,12 +168,13 @@ export function ExamRunPage() {
   }
 
   if (error) return <ErrorState message={error} />
-  if (!questions) return <LoadingState label="Loading exam paper…" />
+  if (!questions) return <LoadingState label="প্রশ্নপত্র লোড হচ্ছে…" />
 
   const question = current ? questions.find((entry) => entry.id === current.questionId) : undefined
   const selected = question ? draft.answers[question.id]?.selected ?? null : null
   const marked = question ? draft.markedForReview.includes(question.id) : false
   const optionOrder = current?.optionOrder ?? [0, 1, 2, 3]
+  const remainingQuestions = draft.questions.length - answeredCount
 
   function updateAnswer(optionIndex: number) {
     if (!draft || !question) return
@@ -216,20 +226,19 @@ export function ExamRunPage() {
 
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border bg-card px-4 py-3">
-        <div className="min-w-0">
+      <div className="flex flex-wrap items-start justify-between gap-2 rounded-lg border bg-card px-4 py-3">
+        <div className="min-w-0 flex-1">
           <p className="truncate text-[14.5px] font-semibold">{draft.title}</p>
-          <p className="text-[12.5px] text-muted-foreground tabular">
-            {answeredCount}/{draft.questions.length} answered · {draft.markedForReview.length} marked · saved automatically
+          <p className="bn text-[12.5px] text-muted-foreground tabular">
+            {toBanglaDigits(answeredCount)}/{toBanglaDigits(draft.questions.length)} উত্তর দেওয়া ·{" "}
+            {toBanglaDigits(draft.markedForReview.length)} চিহ্নিত · স্বয়ংক্রিয়ভাবে সংরক্ষিত
+          </p>
+          <p className="bn text-[12.5px] text-muted-foreground tabular">
+            প্রতি প্রশ্নে {toBanglaDigits(draft.config.marksPerQuestion)} নম্বর · প্রতি ভুলে −
+            {toBanglaDigits(draft.config.negativeMarkPerWrong)} নম্বর
           </p>
         </div>
-        <div className="flex items-center gap-3">
-          <ExamTimer remaining={remaining} total={draft.durationSeconds} compact className="w-24" />
-          <Button size="sm" onClick={() => setConfirmOpen(true)}>
-            <SendIcon className="size-3.5" />
-            Submit
-          </Button>
-        </div>
+        <ExamTimer remaining={remaining} total={draft.durationSeconds} compact className="w-24" />
       </div>
 
       <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_220px]">
@@ -238,12 +247,16 @@ export function ExamRunPage() {
             <Card>
               <CardContent className="space-y-3 px-3.5 py-3">
                 <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="text-xs font-semibold tabular text-muted-foreground">
-                    Q{(draft.index ?? 0) + 1} of {draft.questions.length}
+                  <span className="bn text-xs font-semibold text-muted-foreground tabular">
+                    প্রশ্ন {toBanglaDigits((draft.index ?? 0) + 1)} / {toBanglaDigits(draft.questions.length)}
                   </span>
                   <Badge variant="outline">{question.examSet}</Badge>
                   <Badge variant="secondary">{question.subjectName}</Badge>
-                  {marked ? <Badge variant="warning">marked for review</Badge> : null}
+                  {marked ? (
+                    <Badge variant="warning" className="bn">
+                      রিভিউয়ের জন্য চিহ্নিত
+                    </Badge>
+                  ) : null}
                 </div>
 
                 {question.question ? (
@@ -254,14 +267,14 @@ export function ExamRunPage() {
                     {question.question}
                   </p>
                 ) : (
-                  <p className="text-xs text-muted-foreground">See the image for this question.</p>
+                  <p className="bn text-xs text-muted-foreground">এই প্রশ্নের জন্য ছবিটি দেখুন।</p>
                 )}
 
                 {question.images.map((image) => (
                   <img
                     key={image}
                     src={assetUrl(image)}
-                    alt="Question figure"
+                    alt="প্রশ্নের ছবি"
                     loading="lazy"
                     className="max-h-64 w-auto rounded-md border bg-white p-1 object-contain"
                   />
@@ -281,40 +294,43 @@ export function ExamRunPage() {
 
                 <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-2.5">
                   <div className="flex gap-1.5">
-                    <Button size="sm" variant="outline" onClick={() => goTo(Math.max(0, draft.index - 1))} disabled={draft.index === 0}>
+                    <Button size="sm" variant="outline" className="bn" onClick={() => goTo(Math.max(0, draft.index - 1))} disabled={draft.index === 0}>
                       <ArrowLeftIcon className="size-3.5" />
-                      Previous
+                      আগের
                     </Button>
                     <Button
                       size="sm"
                       variant="outline"
+                      className="bn"
                       onClick={() => goTo(Math.min(draft.questions.length - 1, draft.index + 1))}
                       disabled={draft.index >= draft.questions.length - 1}
                     >
-                      Next
+                      পরের
                       <ArrowRightIcon className="size-3.5" />
                     </Button>
                   </div>
                   <div className="flex gap-1.5">
-                    <Button size="sm" variant="ghost" onClick={clearAnswer} disabled={selected === null}>
-                      Clear
+                    <Button size="sm" variant="ghost" className="bn" onClick={clearAnswer} disabled={selected === null}>
+                      মুছুন
                     </Button>
-                    <Button size="sm" variant={marked ? "warning" : "ghost"} onClick={toggleMark}>
+                    <Button size="sm" variant={marked ? "warning" : "ghost"} className="bn" onClick={toggleMark}>
                       <FlagIcon className={cn("size-3.5", marked && "fill-current")} />
-                      {marked ? "Unmark" : "Mark for review"}
+                      {marked ? "চিহ্ন তুলুন" : "রিভিউয়ের জন্য চিহ্নিত করুন"}
                     </Button>
                   </div>
                 </div>
               </CardContent>
             </Card>
           ) : (
-            <ErrorState message="This question is missing from the dataset. Submit the paper or skip to another question." />
+            <ErrorState message="এই প্রশ্নটি ডেটাসেটে নেই। পরীক্ষা জমা দিন, বা অন্য প্রশ্নে চলে যান।" />
           )}
         </div>
 
         <Card className="h-fit">
           <CardContent className="space-y-3.5 px-3 py-3">
-            <p className="text-[12.5px] font-medium uppercase tracking-[0.05em] text-muted-foreground">Question palette</p>
+            <p className="bn text-[12.5px] font-medium uppercase tracking-[0.05em] text-muted-foreground">
+              প্রশ্ন প্যালেট
+            </p>
             <div className="grid grid-cols-6 gap-1 lg:grid-cols-5">
               {draft.questions.map((entry, index) => {
                 const answer = draft.answers[entry.questionId]
@@ -326,71 +342,90 @@ export function ExamRunPage() {
                     key={entry.questionId}
                     type="button"
                     onClick={() => goTo(index)}
-                    aria-label={`Go to question ${index + 1}`}
+                    aria-label={`প্রশ্ন ${toBanglaDigits(index + 1)}-এ যান`}
                     aria-current={isCurrent ? "true" : undefined}
                     className={cn(
                       "grid h-7 place-items-center rounded text-[12.5px] font-medium tabular transition-colors",
                       isCurrent && "ring-2 ring-primary ring-offset-1 ring-offset-card",
                       isAnswered ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground hover:bg-accent",
-                      isMarked && !isAnswered && "bg-warning/25 text-warning-foreground",
+                      isMarked && !isAnswered && "bg-warning text-warning-foreground",
                       isMarked && isAnswered && "bg-primary text-primary-foreground ring-1 ring-warning",
                     )}
                   >
-                    {index + 1}
+                    {toBanglaDigits(index + 1)}
                   </button>
                 )
               })}
             </div>
             <div className="space-y-1 border-t pt-2 text-[12px] text-muted-foreground">
-              <p className="flex items-center gap-1.5">
-                <span className="size-2.5 rounded-sm bg-primary" /> answered ({answeredCount})
+              <p className="bn flex items-center gap-1.5">
+                <span className="size-2.5 rounded-sm bg-primary" /> সবুজ — উত্তর দেওয়া ({toBanglaDigits(answeredCount)})
               </p>
-              <p className="flex items-center gap-1.5">
-                <span className="size-2.5 rounded-sm bg-muted" /> not answered ({draft.questions.length - answeredCount})
+              <p className="bn flex items-center gap-1.5">
+                <span className="size-2.5 rounded-sm bg-muted" /> ধূসর — বাকি ({toBanglaDigits(remainingQuestions)})
               </p>
-              <p className="flex items-center gap-1.5">
-                <span className="size-2.5 rounded-sm bg-warning/50" /> marked ({draft.markedForReview.length})
+              <p className="bn flex items-center gap-1.5">
+                <span className="size-2.5 rounded-sm bg-warning" /> হলুদ — চিহ্নিত ({toBanglaDigits(draft.markedForReview.length)})
               </p>
             </div>
           </CardContent>
         </Card>
       </div>
 
+      <div className="sticky bottom-14 z-30 -mx-4 border-t bg-background/95 px-4 py-2.5 backdrop-blur md:bottom-0 lg:-mx-6 lg:px-6">
+        <div className="flex items-center justify-between gap-2">
+          <p className="bn text-[12.5px] text-muted-foreground">
+            {remainingQuestions > 0
+              ? `${toBanglaDigits(remainingQuestions)}টি প্রশ্নের উত্তর বাকি`
+              : "সব প্রশ্নের উত্তর দেওয়া হয়েছে"}
+          </p>
+          <Button className="bn" onClick={() => setConfirmOpen(true)}>
+            <SendIcon className="size-3.5" />
+            জমা দিন
+          </Button>
+        </div>
+      </div>
+
       <Dialog open={confirmOpen} onOpenChange={setConfirmOpen}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>Submit this exam?</DialogTitle>
-            <DialogDescription>
-              You cannot change answers after submitting. Your result and full review are saved.
+            <DialogTitle className="bn">
+              {remainingQuestions > 0
+                ? `আপনি কি নিশ্চিত? ${toBanglaDigits(remainingQuestions)}টি প্রশ্নের উত্তর বাকি আছে`
+                : "সব প্রশ্নের উত্তর দেওয়া হয়ে গেছে"}
+            </DialogTitle>
+            <DialogDescription className="bn">
+              জমা দেওয়ার পর উত্তর আর বদলানো যাবে না। আপনার ফলাফল ও পূর্ণ রিভিউ সংরক্ষিত থাকবে।
             </DialogDescription>
           </DialogHeader>
           <div className="grid grid-cols-3 gap-2 text-center text-xs">
             <div className="rounded-md border bg-muted/40 py-2">
-              <p className="text-base font-semibold tabular">{answeredCount}</p>
-              <p className="text-[12px] text-muted-foreground">answered</p>
+              <p className="text-base font-semibold tabular">{toBanglaDigits(answeredCount)}</p>
+              <p className="bn text-[12px] text-muted-foreground">উত্তর দেওয়া</p>
             </div>
             <div className="rounded-md border bg-muted/40 py-2">
-              <p className="text-base font-semibold tabular">{draft.questions.length - answeredCount}</p>
-              <p className="text-[12px] text-muted-foreground">unanswered</p>
+              <p className="text-base font-semibold tabular">{toBanglaDigits(remainingQuestions)}</p>
+              <p className="bn text-[12px] text-muted-foreground">বাকি</p>
             </div>
             <div className="rounded-md border bg-muted/40 py-2">
-              <p className="text-base font-semibold tabular">{draft.markedForReview.length}</p>
-              <p className="text-[12px] text-muted-foreground">marked</p>
+              <p className="text-base font-semibold tabular">{toBanglaDigits(draft.markedForReview.length)}</p>
+              <p className="bn text-[12px] text-muted-foreground">চিহ্নিত</p>
             </div>
           </div>
-          {draft.questions.length - answeredCount > 0 ? (
-            <p className="text-[12.5px] text-warning">
-              {draft.questions.length - answeredCount} question(s) are still unanswered. Unanswered questions score zero —
-              they are not penalised.
+          {remainingQuestions > 0 ? (
+            <p className="bn text-[12.5px] leading-relaxed text-warning">
+              এখনো {toBanglaDigits(remainingQuestions)}টি প্রশ্নের উত্তর বাকি। অনুত্তরিত প্রশ্নে শূন্য নম্বর হয় — এজন্য নেগেটিভ কাটা হয় না।
             </p>
-          ) : null}
+          ) : (
+            <p className="bn text-[12.5px] leading-relaxed text-success">সব প্রশ্নের উত্তর দেওয়া হয়েছে।</p>
+          )}
           <DialogFooter>
-            <Button variant="outline" size="sm" onClick={() => setConfirmOpen(false)}>
-              Keep working
+            <Button variant="outline" size="sm" className="bn" onClick={() => setConfirmOpen(false)}>
+              চালিয়ে যান
             </Button>
-            <Button size="sm" disabled={submitting} onClick={() => void submit("manual")}>
+            <Button size="sm" className="bn" disabled={submitting} onClick={() => void submit("manual")}>
               <SendIcon className="size-3.5" />
-              Submit exam
+              পরীক্ষা জমা দিন
             </Button>
           </DialogFooter>
         </DialogContent>

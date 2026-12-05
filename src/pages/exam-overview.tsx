@@ -11,12 +11,19 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { computeSubjectPerformance } from "@/lib/analytics"
 import { useAppData } from "@/lib/state/app-context"
 import type { ExamTrackId } from "@/lib/types"
+import { normalizeExamTitle, toBanglaDigits } from "@/lib/utils"
 
 const NTRCA_LEVELS: { param: string; trackId: ExamTrackId; label: string }[] = [
-  { param: "school", trackId: "ntrca-school", label: "School" },
-  { param: "school-2", trackId: "ntrca-school2", label: "School-2" },
-  { param: "college", trackId: "ntrca-college", label: "College" },
+  { param: "school", trackId: "ntrca-school", label: "স্কুল" },
+  { param: "school-2", trackId: "ntrca-school2", label: "স্কুল-২" },
+  { param: "college", trackId: "ntrca-college", label: "কলেজ" },
 ]
+
+/** Papers read 10th → latest: the numeric ordinal decides, not the alphabet. */
+function leadingOrdinal(title: string): number {
+  const match = /^(\d+)/.exec(title)
+  return match ? Number(match[1]) : Number.MAX_SAFE_INTEGER
+}
 
 export function ExamOverviewPage({ trackId }: { trackId: "bcs" | "ntrca" }) {
   const data = useAppData()
@@ -27,7 +34,7 @@ export function ExamOverviewPage({ trackId }: { trackId: "bcs" | "ntrca" }) {
   const track = data.manifest.tracks.find((entry) => entry.id === resolvedTrackId)
 
   if (!track) {
-    return <p className="text-sm text-muted-foreground">This exam track is not available in the dataset.</p>
+    return <p className="text-sm text-muted-foreground">এই পরীক্ষার ট্র্যাকটি ডেটাসেটে পাওয়া যায়নি।</p>
   }
 
   const performance = computeSubjectPerformance({
@@ -37,39 +44,49 @@ export function ExamOverviewPage({ trackId }: { trackId: "bcs" | "ntrca" }) {
     trackId: resolvedTrackId,
   })
 
-  const examSets = Array.from(
-    data.inventory
-      .filter((entry) => entry.track === resolvedTrackId)
-      .reduce((map, entry) => {
-        const existing = map.get(entry.examSet) ?? { examSet: entry.examSet, year: entry.year, count: 0 }
-        existing.count += 1
-        map.set(entry.examSet, existing)
-        return map
-      }, new Map<string, { examSet: string; year: number | null; count: number }>())
-      .values(),
-  ).sort((a, b) => (a.year ?? 0) - (b.year ?? 0))
+  const examSetMap = data.inventory
+    .filter((entry) => entry.track === resolvedTrackId)
+    .reduce((map, entry) => {
+      const title = normalizeExamTitle(entry.examSet)
+      const existing = map.get(title) ?? { examSet: title, year: entry.year, count: 0 }
+      existing.count += 1
+      if (existing.year === null) existing.year = entry.year
+      map.set(title, existing)
+      return map
+    }, new Map<string, { examSet: string; year: number | null; count: number }>())
+
+  const examSets = Array.from(examSetMap.values()).sort((a, b) => {
+    const diff = leadingOrdinal(a.examSet) - leadingOrdinal(b.examSet)
+    if (diff !== 0) return diff
+    return (a.year ?? 0) - (b.year ?? 0)
+  })
 
   const subjects = data.manifest.subjects.filter((subject) => (subject.counts[resolvedTrackId] ?? 0) > 0)
   const pattern = data.patterns.find((entry) => entry.id === track.patternId) ?? null
+  const practised = performance.reduce((sum, row) => sum + row.practiced, 0)
+  const yearsLabel =
+    track.years.length > 0
+      ? `${toBanglaDigits(track.years[0])}–${toBanglaDigits(track.years[track.years.length - 1])}`
+      : "এখনো শুরু হয়নি"
 
   return (
     <div className="space-y-4">
       <PageHeader
-        title={track.name}
-        eyebrow={trackId === "bcs" ? "BCS preparation" : "NTRCA preparation"}
+        title={track.nameBn}
+        eyebrow={trackId === "bcs" ? "বিসিএস প্রস্তুতি" : "এনটিআরসি প্রস্তুতি"}
         description={track.description}
         actions={
           <>
-            <Button asChild size="sm" variant="outline">
+            <Button asChild size="sm" variant="outline" className="bn">
               <Link to={`/practice?track=${resolvedTrackId}`}>
                 <PlayIcon className="size-3.5" />
-                Practise
+                অনুশীলন
               </Link>
             </Button>
-            <Button asChild size="sm">
+            <Button asChild size="sm" className="bn">
               <Link to={`/exams?track=${resolvedTrackId}`}>
                 <ClipboardListIcon className="size-3.5" />
-                Start exam
+                পরীক্ষা দিন
               </Link>
             </Button>
           </>
@@ -83,7 +100,7 @@ export function ExamOverviewPage({ trackId }: { trackId: "bcs" | "ntrca" }) {
         >
           <TabsList>
             {NTRCA_LEVELS.map((level) => (
-              <TabsTrigger key={level.param} value={level.param}>
+              <TabsTrigger key={level.param} value={level.param} className="bn">
                 {level.label}
               </TabsTrigger>
             ))}
@@ -92,17 +109,26 @@ export function ExamOverviewPage({ trackId }: { trackId: "bcs" | "ntrca" }) {
       ) : null}
 
       <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard label="Questions" value={track.questionCount.toLocaleString()} hint={`${examSets.length} papers imported`} icon={LayersIcon} />
-        <StatCard label="Subjects" value={subjects.length} hint="Subject-level classification in the source data" />
         <StatCard
-          label="Years covered"
-          value={track.years.length > 0 ? `${track.years[0]}–${track.years[track.years.length - 1]}` : "—"}
-          hint={track.years.length > 0 ? `${track.years.length} distinct years` : "The source does not state years for this track"}
+          label="প্রশ্ন"
+          value={toBanglaDigits(track.questionCount.toLocaleString())}
+          hint={`${toBanglaDigits(examSets.length)}টি প্রশ্নপত্র`}
+          icon={LayersIcon}
         />
         <StatCard
-          label="Practised"
-          value={performance.reduce((sum, row) => sum + row.practiced, 0).toLocaleString()}
-          hint={`of ${track.questionCount.toLocaleString()} questions`}
+          label="বিষয়"
+          value={toBanglaDigits(subjects.length)}
+          hint="উৎস ডেটাসেটে বিষয়ভিত্তিক শ্রেণিবিন্যাস"
+        />
+        <StatCard
+          label="সাল"
+          value={yearsLabel}
+          hint={track.years.length > 0 ? `${toBanglaDigits(track.years.length)}টি আলাদা সাল` : "এই ট্র্যাকের জন্য উৎসে সাল দেওয়া নেই"}
+        />
+        <StatCard
+          label="অনুশীলিত"
+          value={practised > 0 ? toBanglaDigits(practised.toLocaleString()) : "এখনো শুরু হয়নি"}
+          hint={practised > 0 ? `${toBanglaDigits(track.questionCount.toLocaleString())} প্রশ্নের মধ্যে` : "প্রশ্ন অনুশীলন করলে এখানে দেখা যাবে"}
         />
       </div>
 
@@ -111,53 +137,74 @@ export function ExamOverviewPage({ trackId }: { trackId: "bcs" | "ntrca" }) {
           <CardHeader className="flex-row items-start justify-between gap-3">
             <div>
               <CardTitle>{pattern.name}</CardTitle>
-              <CardDescription>Default exam pattern for this track. Every value can be overridden when you start an exam.</CardDescription>
+              <CardDescription className="bn">
+                এই ট্র্যাকের ডিফল্ট পরীক্ষার ধরন। পরীক্ষা শুরু করার সময় প্রতিটি মান বদলানো যায়।
+              </CardDescription>
             </div>
-            <Badge variant="outline">{pattern.durationMinutes} min</Badge>
+            <Badge variant="outline" className="bn">
+              {toBanglaDigits(pattern.durationMinutes)} মিনিট
+            </Badge>
           </CardHeader>
           <CardContent className="grid gap-2 text-[13.5px] sm:grid-cols-4">
-            <div className="rounded-md border bg-muted/30 px-2.5 py-2">
-              <p className="text-[12px] uppercase tracking-[0.05em] text-muted-foreground">Questions</p>
-              <p className="mt-0.5 font-medium tabular">{pattern.questionCount}</p>
+            <div className="rounded-lg border bg-muted/30 px-3 py-2">
+              <p className="bn text-[12.5px] text-muted-foreground">প্রশ্ন সংখ্যা</p>
+              <p className="mt-0.5 font-medium tabular">{toBanglaDigits(pattern.questionCount)}</p>
             </div>
-            <div className="rounded-md border bg-muted/30 px-2.5 py-2">
-              <p className="text-[12px] uppercase tracking-[0.05em] text-muted-foreground">Marks</p>
-              <p className="mt-0.5 font-medium tabular">{pattern.totalMarks ?? "—"}</p>
+            <div className="rounded-lg border bg-muted/30 px-3 py-2">
+              <p className="bn text-[12.5px] text-muted-foreground">মোট নম্বর</p>
+              <p className="mt-0.5 font-medium tabular">
+                {pattern.totalMarks ?? "নির্ধারিত নেই"}
+              </p>
             </div>
-            <div className="rounded-md border bg-muted/30 px-2.5 py-2">
-              <p className="text-[12px] uppercase tracking-[0.05em] text-muted-foreground">Negative marking</p>
-              <p className="mt-0.5 font-medium tabular">−{pattern.negativeMarkPerWrong} per wrong</p>
+            <div className="rounded-lg border bg-muted/30 px-3 py-2">
+              <p className="bn text-[12.5px] text-muted-foreground">ভুলের কাটা</p>
+              <p className="mt-0.5 font-medium tabular">
+                −{toBanglaDigits(pattern.negativeMarkPerWrong)} প্রতি ভুলে
+              </p>
             </div>
-            <div className="rounded-md border bg-muted/30 px-2.5 py-2">
-              <p className="text-[12px] uppercase tracking-[0.05em] text-muted-foreground">Pass mark</p>
-              <p className="mt-0.5 font-medium tabular">{pattern.passPercent !== null ? `${pattern.passPercent}%` : "Not set"}</p>
+            <div className="rounded-lg border bg-muted/30 px-3 py-2">
+              <p className="bn text-[12.5px] text-muted-foreground">পাশ নম্বর</p>
+              <p className="mt-0.5 font-medium tabular">
+                {pattern.passPercent !== null ? `${toBanglaDigits(pattern.passPercent)}%` : "নির্ধারিত নেই"}
+              </p>
             </div>
-            <p className="text-[12.5px] leading-relaxed text-muted-foreground sm:col-span-4">{pattern.note}</p>
+            <p className="bn text-[12.5px] leading-relaxed text-muted-foreground sm:col-span-4">{pattern.note}</p>
           </CardContent>
         </Card>
       ) : null}
 
-      <section className="space-y-2">
-        <div className="flex items-center justify-between">
-          <h2 className="text-sm font-semibold">Subjects</h2>
-          <Link to="/question-bank" className="text-[13px] text-muted-foreground hover:text-foreground">
-            Search the whole bank
+      <section className="space-y-2.5">
+        <div className="flex flex-wrap items-end justify-between gap-2">
+          <div>
+            <h2 className="bn text-[17px] font-semibold">বিষয়</h2>
+            <p className="bn text-[13.5px] text-muted-foreground">সিলেবাস ও নোট থেকে শেখা শুরু করুন।</p>
+          </div>
+          <Link to="/question-bank" className="bn text-[13px] text-muted-foreground hover:text-foreground">
+            পুরো প্রশ্নব্যাংক খুঁজুন
           </Link>
         </div>
-        <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {subjects.map((subject) => {
             const row = performance.find((entry) => entry.subject === subject.id)
             return (
-              <SubjectCard
-                key={subject.id}
-                trackId={resolvedTrackId}
-                subjectId={subject.id}
-                name={subject.name}
-                nameBn={subject.nameBn}
-                total={subject.counts[resolvedTrackId] ?? 0}
-                practiced={row?.practiced ?? 0}
-                accuracy={row?.accuracy ?? 0}
-              />
+              <div key={subject.id} className="flex flex-col gap-1.5">
+                <SubjectCard
+                  trackId={resolvedTrackId}
+                  subjectId={subject.id}
+                  name={subject.name}
+                  nameBn={subject.nameBn}
+                  total={subject.counts[resolvedTrackId] ?? 0}
+                  practiced={row?.practiced ?? 0}
+                  accuracy={row?.accuracy ?? 0}
+                />
+                <Link
+                  to={`/question-bank?track=${resolvedTrackId}&subject=${subject.id}`}
+                  className="bn inline-flex items-center gap-1 px-1 text-[12.5px] text-muted-foreground hover:text-foreground"
+                >
+                  প্রশ্নব্যাংকে দেখুন
+                  <ArrowRightIcon className="size-3" />
+                </Link>
+              </div>
             )
           })}
         </div>
@@ -165,32 +212,36 @@ export function ExamOverviewPage({ trackId }: { trackId: "bcs" | "ntrca" }) {
 
       <Card>
         <CardHeader>
-          <CardTitle>Exam papers</CardTitle>
-          <CardDescription>Every paper held in the source dataset, with the number of questions imported.</CardDescription>
+          <CardTitle className="bn">প্রশ্নপত্রের তালিকা</CardTitle>
+          <CardDescription className="bn">
+            উৎস ডেটাসেটের প্রতিটি প্রশ্নপত্র, আমদানি করা প্রশ্নের সংখ্যাসহ। ১০তম থেকে সর্বশেষ — বাড়তি ক্রমে।
+          </CardDescription>
         </CardHeader>
         <CardContent className="p-0">
           <div className="max-h-72 overflow-y-auto">
             <table className="w-full text-[13.5px]">
-              <thead className="sticky top-0 bg-muted/60 text-left text-[12px] uppercase tracking-[0.05em] text-muted-foreground backdrop-blur">
+              <thead className="sticky top-0 bg-muted/60 text-left text-[12.5px] text-muted-foreground backdrop-blur">
                 <tr>
-                  <th className="px-4 py-3 font-medium">Paper</th>
-                  <th className="px-4 py-3 font-medium">Year</th>
-                  <th className="px-4 py-3 text-right font-medium">Questions</th>
+                  <th className="bn px-4 py-3 font-medium">প্রশ্নপত্র</th>
+                  <th className="bn px-4 py-3 font-medium">সাল</th>
+                  <th className="bn px-4 py-3 text-right font-medium">প্রশ্ন</th>
                   <th className="px-4 py-3 text-right font-medium"> </th>
                 </tr>
               </thead>
               <tbody>
                 {examSets.map((set) => (
                   <tr key={set.examSet} className="border-t">
-                    <td className="px-4 py-3">{set.examSet}</td>
-                    <td className="px-4 py-3 text-muted-foreground">{set.year ?? "—"}</td>
-                    <td className="px-4 py-3 text-right tabular">{set.count}</td>
+                    <td className="bn px-4 py-3">{normalizeExamTitle(set.examSet)}</td>
+                    <td className="px-4 py-3 tabular text-muted-foreground">
+                      {set.year !== null ? toBanglaDigits(set.year) : "—"}
+                    </td>
+                    <td className="px-4 py-3 text-right tabular">{toBanglaDigits(set.count)}</td>
                     <td className="px-4 py-3 text-right">
                       <Link
                         to={`/question-bank?track=${resolvedTrackId}&exam=${encodeURIComponent(set.examSet)}`}
-                        className="inline-flex items-center gap-1 text-[12.5px] text-primary hover:underline"
+                        className="bn inline-flex items-center gap-1 text-[12.5px] text-primary hover:underline"
                       >
-                        Open
+                        দেখুন
                         <ArrowRightIcon className="size-3" />
                       </Link>
                     </td>

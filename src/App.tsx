@@ -1,4 +1,4 @@
-import { BrowserRouter, Route, Routes } from "react-router-dom"
+import { BrowserRouter, Outlet, Route, Routes } from "react-router-dom"
 
 import { AuthGate } from "@/components/auth/auth-gate"
 import { ErrorState, LoadingState } from "@/components/common/states"
@@ -22,27 +22,39 @@ import { NotFoundPage } from "@/pages/not-found"
 import { PerformancePage } from "@/pages/performance"
 import { PracticePage } from "@/pages/practice"
 import { PracticeSessionPage } from "@/pages/practice-session"
+import { ProfilePage } from "@/pages/profile"
 import { QuestionBankPage } from "@/pages/question-bank"
 import { RevisionPage } from "@/pages/revision"
 import { SettingsPage } from "@/pages/settings"
 import { SubjectPage } from "@/pages/subject"
 import { TopicPage } from "@/pages/topic"
 
-function Bootstrap() {
-  const { status, error, reload } = useApp()
+/**
+ * The dataset screens still need the shared data, so the app keeps a loading
+ * screen for them — but as a layout route, not a whole-app gate. The
+ * Performance page sits outside this gate and owns its own loading skeleton.
+ */
+function DatasetGate() {
+  const { status } = useApp()
 
   if (status === "loading") {
     return (
       <div className="mx-auto max-w-5xl px-4 py-10">
-        <LoadingState label="Loading your question bank from Supabase…" />
+        <LoadingState label="প্রশ্নব্যাংক লোড হচ্ছে…" />
       </div>
     )
   }
 
+  return <Outlet />
+}
+
+function Bootstrap() {
+  const { status, error, reload } = useApp()
+
   if (status === "error") {
     return (
       <div className="mx-auto max-w-xl px-4 py-16">
-        <ErrorState message={error ?? "Unknown error"} onRetry={() => void reload()} />
+        <ErrorState message={error ?? "ডেটা লোড করা যায়নি"} onRetry={() => void reload()} />
       </div>
     )
   }
@@ -50,30 +62,33 @@ function Bootstrap() {
   return (
     <Routes>
       <Route element={<AppShell />}>
-        <Route index element={<DashboardPage />} />
-        <Route path="bcs" element={<ExamOverviewPage trackId="bcs" />} />
-        <Route path="ntrca" element={<ExamOverviewPage trackId="ntrca" />} />
-        <Route path="ntrca/:level" element={<ExamOverviewPage trackId="ntrca" />} />
-        <Route path="prep/:trackId/:subjectId" element={<SubjectPage />} />
-        <Route path="prep/:trackId/:subjectId/:topicId" element={<TopicPage />} />
-        <Route path="question-bank" element={<QuestionBankPage />} />
-        <Route path="practice" element={<PracticePage />} />
-        <Route path="practice/session" element={<PracticeSessionPage />} />
-        <Route path="exams" element={<ExamsPage />} />
-        <Route path="exams/:attemptId" element={<ExamRunPage />} />
-        <Route path="exams/:attemptId/result" element={<ExamResultPage />} />
-        <Route path="bookmarks" element={<BookmarksPage />} />
-        <Route path="revision" element={<RevisionPage />} />
+        <Route element={<DatasetGate />}>
+          <Route index element={<DashboardPage />} />
+          <Route path="bcs" element={<ExamOverviewPage trackId="bcs" />} />
+          <Route path="ntrca" element={<ExamOverviewPage trackId="ntrca" />} />
+          <Route path="ntrca/:level" element={<ExamOverviewPage trackId="ntrca" />} />
+          <Route path="prep/:trackId/:subjectId" element={<SubjectPage />} />
+          <Route path="prep/:trackId/:subjectId/:topicId" element={<TopicPage />} />
+          <Route path="question-bank" element={<QuestionBankPage />} />
+          <Route path="practice" element={<PracticePage />} />
+          <Route path="practice/session" element={<PracticeSessionPage />} />
+          <Route path="exams" element={<ExamsPage />} />
+          <Route path="exams/:attemptId" element={<ExamRunPage />} />
+          <Route path="exams/:attemptId/result" element={<ExamResultPage />} />
+          <Route path="bookmarks" element={<BookmarksPage />} />
+          <Route path="revision" element={<RevisionPage />} />
+          <Route path="settings" element={<SettingsPage />} />
+          <Route path="profile" element={<ProfilePage />} />
+          <Route path="admin" element={<AdminOverviewPage />} />
+          <Route path="admin/questions" element={<AdminQuestionsPage />} />
+          <Route path="admin/subjects" element={<AdminSubjectsPage />} />
+          <Route path="admin/syllabus" element={<AdminSyllabusPage />} />
+          <Route path="admin/materials" element={<AdminMaterialsPage />} />
+          <Route path="admin/import" element={<AdminImportPage />} />
+          <Route path="admin/export" element={<AdminExportPage />} />
+          <Route path="admin/flags" element={<AdminFlagsPage />} />
+        </Route>
         <Route path="performance" element={<PerformancePage />} />
-        <Route path="settings" element={<SettingsPage />} />
-        <Route path="admin" element={<AdminOverviewPage />} />
-        <Route path="admin/questions" element={<AdminQuestionsPage />} />
-        <Route path="admin/subjects" element={<AdminSubjectsPage />} />
-        <Route path="admin/syllabus" element={<AdminSyllabusPage />} />
-        <Route path="admin/materials" element={<AdminMaterialsPage />} />
-        <Route path="admin/import" element={<AdminImportPage />} />
-        <Route path="admin/export" element={<AdminExportPage />} />
-        <Route path="admin/flags" element={<AdminFlagsPage />} />
         <Route path="*" element={<NotFoundPage />} />
       </Route>
     </Routes>

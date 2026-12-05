@@ -7,7 +7,7 @@ import { PageHeader } from "@/components/common/page-header"
 import { QuestionCard } from "@/components/common/question-card"
 import { ErrorState, LoadingState } from "@/components/common/states"
 import { Button } from "@/components/ui/button"
-import { loadTrackQuestions } from "@/lib/data/dataset"
+import { loadQuestionsByIds } from "@/lib/data/dataset"
 import { useApp } from "@/lib/state/app-context"
 import type { Question } from "@/lib/types"
 
@@ -25,24 +25,16 @@ export function BookmarksPage() {
       setQuestions([])
       return
     }
-    const trackIds = new Set(
-      data.inventory.filter((entry) => bookmarkIds.has(entry.id)).map((entry) => entry.track),
-    )
     let active = true
     setQuestions(null)
     setError(null)
-    const tracks = data.manifest.tracks.filter((track) => trackIds.has(track.id))
-    Promise.all(tracks.map((track) => loadTrackQuestions(track, data.manifest.version)))
-      .then((lists) => {
-        if (!active) return
-        const byId = new Map(lists.flat().map((question) => [question.id, question]))
-        const ordered = Array.from(bookmarkIds)
-          .map((id) => byId.get(id))
-          .filter((question): question is Question => Boolean(question))
-        setQuestions(ordered)
+    /* Straight by id: paging whole tracks (7.3 MB for BCS) was the slow path. */
+    loadQuestionsByIds(Array.from(bookmarkIds))
+      .then((ordered) => {
+        if (active) setQuestions(ordered)
       })
       .catch((caught: unknown) => {
-        if (active) setError(caught instanceof Error ? caught.message : "Could not load bookmarked questions")
+        if (active) setError(caught instanceof Error ? caught.message : "সংরক্ষিত প্রশ্নগুলো আনা যায়নি")
       })
     return () => {
       active = false
@@ -52,30 +44,38 @@ export function BookmarksPage() {
   return (
     <div className="space-y-4">
       <PageHeader
-        title="Bookmarks"
-        eyebrow="Saved questions"
-        description="Questions you saved from the bank, practice sessions or exams. Bookmarks also drive the revision queue."
+        title="সংরক্ষিত প্রশ্ন"
+        eyebrow="আপনার সংগ্রহ"
+        description="প্রশ্নব্যাংক, অনুশীলন বা পরীক্ষা থেকে আপনি যেসব প্রশ্ন সংরক্ষণ করেছেন। এগুলো দিয়েই রিভিশন তালিকা তৈরি হয়।"
         actions={
-          <Button asChild size="sm" variant="outline">
-            <Link to="/practice?mode=bookmarked">
+          questions && questions.length > 0 ? (
+            <Button asChild size="sm" variant="outline">
+              <Link to="/practice?mode=bookmarked">
+                <PlayIcon className="size-3.5" />
+                সংরক্ষিত প্রশ্ন অনুশীলন করুন
+              </Link>
+            </Button>
+          ) : (
+            /* No bookmarks: a live link that leads nowhere is a dead tap. */
+            <Button size="sm" variant="outline" disabled>
               <PlayIcon className="size-3.5" />
-              Practise bookmarks
-            </Link>
-          </Button>
+              সংরক্ষিত প্রশ্ন অনুশীলন করুন
+            </Button>
+          )
         }
       />
 
-      {!questions ? <LoadingState label="Loading bookmarks…" /> : null}
+      {!questions ? <LoadingState label="সংরক্ষিত প্রশ্ন লোড হচ্ছে…" /> : null}
       {error ? <ErrorState message={error} /> : null}
 
       {questions && questions.length === 0 ? (
         <EmptyState
           icon={BookmarkIcon}
-          title="No bookmarks yet"
-          description="Use the bookmark icon on any question in the bank, a practice session or an exam review to keep it here."
+          title="এখনো কোনো প্রশ্ন সংরক্ষণ করেননি"
+          description="প্রশ্নব্যাংক, অনুশীলন বা পরীক্ষার রিভিউতে যেকোনো প্রশ্নের সংরক্ষণ চিহ্নে চাপ দিলে সেটি এখানে জমা হবে।"
           action={
             <Button asChild size="sm">
-              <Link to="/question-bank">Browse the question bank</Link>
+              <Link to="/question-bank">প্রশ্নব্যাংক দেখুন</Link>
             </Button>
           }
         />
@@ -97,7 +97,7 @@ export function BookmarksPage() {
                 variant="ghost"
                 onClick={() => setRevealed((current) => ({ ...current, [question.id]: !current[question.id] }))}
               >
-                {revealed[question.id] ? "Hide answer" : "Show answer"}
+                {revealed[question.id] ? "উত্তর লুকান" : "উত্তর দেখুন"}
               </Button>
             }
           />

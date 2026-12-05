@@ -7,7 +7,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { useAdminStatus } from "@/lib/admin/use-admin"
 import { fetchExamSets, fetchQuestionPage, questionStatusAvailable } from "@/lib/data/dataset"
 import { useAppData } from "@/lib/state/app-context"
-import { toBanglaDigits } from "@/lib/utils"
+import { formatRelative, toBanglaDigits } from "@/lib/utils"
 import { useEffect, useState } from "react"
 
 const SECTIONS = [
@@ -154,6 +154,23 @@ function Overview() {
           <p>• উৎসে উত্তর বা ব্যাখ্যা না থাকলে সেটি খালি রাখুন — অনুমান করে লিখবেন না।</p>
           <p>• কোনো ব্যাখ্যা হুবহু কপি করবেন না; নিজের ভাষায় লিখুন এবং সূত্রের লিংক দিন।</p>
           <p>• প্রশ্ন যোগ করার পর প্রশ্নব্যাংক পাতায় সেটি সাথে সাথে দেখা যাবে।</p>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>ডেটাসেট</CardTitle>
+          <CardDescription>লার্নার সেটিংস থেকে সরানো ডেটাসেটের প্রযুক্তিগত তথ্য — শুধু অ্যাডমিনের জন্য।</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-1.5 text-[13.5px] leading-relaxed text-muted-foreground">
+          <p>
+            Version {data.manifest.version} · live from Supabase · generated {formatRelative(data.manifest.generatedAt)}
+          </p>
+          <p>
+            {data.questionStates.size.toLocaleString()} question records · {data.attempts.length.toLocaleString()} attempts ·{" "}
+            {data.bookmarks.size.toLocaleString()} bookmarks · {data.notes.size.toLocaleString()} notes ·{" "}
+            {data.topicProgress.size.toLocaleString()} topic statuses — all stored in Supabase.
+          </p>
         </CardContent>
       </Card>
     </div>

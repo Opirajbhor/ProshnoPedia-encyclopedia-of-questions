@@ -12,6 +12,7 @@ import {
   RotateCcwIcon,
   SettingsIcon,
   ShieldIcon,
+  UserRoundIcon,
   FileUpIcon,
   DownloadIcon,
   FlagIcon,
@@ -36,8 +37,8 @@ export const NAV_GROUPS: NavGroup[] = [
   {
     title: "পড়াশোনা",
     items: [
-      { to: "/", label: "ড্যাশবোর্ড", icon: LayoutDashboardIcon, end: true },
-      { to: "/bcs", label: "বিসিএস প্রস্তুতি", icon: BookOpenCheckIcon },
+      { to: "/", label: "হোম", icon: LayoutDashboardIcon, end: true },
+      { to: "/bcs", label: "শিখুন", icon: BookOpenCheckIcon },
       { to: "/ntrca", label: "এনটিআরসি প্রস্তুতি", icon: GraduationCapIcon },
       { to: "/question-bank", label: "প্রশ্নব্যাংক", icon: LibraryIcon, counter: "questions" },
     ],
@@ -55,6 +56,7 @@ export const NAV_GROUPS: NavGroup[] = [
     items: [
       { to: "/bookmarks", label: "বুকমার্ক", icon: BookmarkIcon, counter: "bookmarks" },
       { to: "/performance", label: "পারফরম্যান্স", icon: BarChart3Icon },
+      { to: "/profile", label: "প্রোফাইল", icon: UserRoundIcon },
     ],
   },
 ]

@@ -25,9 +25,9 @@ export function StatCard({ label, value, hint, icon: Icon, className, tone = "de
     <Card className={cn("gap-0 py-0", className)}>
       <CardContent className="flex items-start justify-between gap-2 px-4 py-3.5">
         <div className="min-w-0">
-          <p className="truncate text-[13px] font-medium uppercase tracking-[0.05em] text-muted-foreground">{label}</p>
-          <p className={cn("mt-1.5 text-2xl font-semibold tabular leading-none", toneClass[tone])}>{value}</p>
-          {hint ? <p className="mt-2 truncate text-[13px] text-muted-foreground">{hint}</p> : null}
+          <p className="bn truncate text-[13px] font-medium uppercase tracking-[0.05em] text-muted-foreground">{label}</p>
+          <p className={cn("bn mt-1.5 text-2xl font-semibold tabular leading-none", toneClass[tone])}>{value}</p>
+          {hint ? <p className="bn mt-2 truncate text-[13px] text-muted-foreground">{hint}</p> : null}
         </div>
         {Icon ? (
           <span className="grid size-8 shrink-0 place-items-center rounded-md bg-muted text-muted-foreground">

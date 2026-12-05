@@ -1,7 +1,7 @@
 import { ClockIcon } from "lucide-react"
 
 import { Progress } from "@/components/ui/progress"
-import { cn } from "@/lib/utils"
+import { cn, toBanglaDigits } from "@/lib/utils"
 
 interface ExamTimerProps {
   remaining: number
@@ -20,7 +20,8 @@ function parts(seconds: number) {
 export function formatClock(seconds: number): string {
   const { h, m, s } = parts(Math.max(0, seconds))
   const pad = (value: number) => value.toString().padStart(2, "0")
-  return h > 0 ? `${h}:${pad(m)}:${pad(s)}` : `${pad(m)}:${pad(s)}`
+  /* The clock reads in Bangla digits like every other number in the app. */
+  return toBanglaDigits(h > 0 ? `${h}:${pad(m)}:${pad(s)}` : `${pad(m)}:${pad(s)}`)
 }
 
 export function ExamTimer({ remaining, total, className, compact }: ExamTimerProps) {

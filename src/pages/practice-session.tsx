@@ -11,7 +11,7 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Progress } from "@/components/ui/progress"
 import { idbDelete, idbGet, idbPut, STORES } from "@/lib/db/idb"
-import { loadTrackQuestions } from "@/lib/data/dataset"
+import { loadQuestionsByIds } from "@/lib/data/dataset"
 import { useApp } from "@/lib/state/app-context"
 import type { Question } from "@/lib/types"
 import type { PracticeSession } from "@/pages/practice"
@@ -37,14 +37,14 @@ export function PracticeSessionPage() {
           setStatus("empty")
           return
         }
-        const track = data?.manifest.tracks.find((entry) => entry.id === stored.value.trackId)
-        if (!track || !data) {
+        if (!data) {
           setStatus("empty")
           return
         }
-        const all = await loadTrackQuestions(track, data.manifest.version)
+        /* Resolve exactly the questions this session stored — never the whole track. */
+        const resolved = await loadQuestionsByIds(stored.value.questionIds)
         if (!active) return
-        const byId = new Map(all.map((question) => [question.id, question]))
+        const byId = new Map(resolved.map((question) => [question.id, question]))
         const ordered = stored.value.questionIds.map((id) => byId.get(id)).filter((q): q is Question => Boolean(q))
         if (ordered.length === 0) {
           setStatus("empty")
@@ -275,6 +275,7 @@ export function PracticeSessionPage() {
       <Progress value={((session.index + 1) / session.questionIds.length) * 100} className="h-1" />
 
       <QuestionCard
+        key={current.id}
         question={current}
         index={session.index}
         revealed={revealed}

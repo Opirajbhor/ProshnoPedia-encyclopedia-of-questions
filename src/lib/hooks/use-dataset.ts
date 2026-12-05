@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react"
 
-import { fetchSyllabus, loadTrackQuestions } from "@/lib/data/dataset"
+import { fetchSyllabus, loadQuestionPool, loadTrackQuestions } from "@/lib/data/dataset"
 import { loadTopicMaterials, type LearningMaterial } from "@/lib/data/materials"
 import { useApp } from "@/lib/state/app-context"
 import type { ExamTrackId, Question, Syllabus } from "@/lib/types"
@@ -11,10 +11,21 @@ interface LoadState<T> {
   error: string | null
 }
 
-export function useTrackQuestions(trackId: ExamTrackId) {
+/**
+ * Callers that need the whole track (a filter or a count over every question)
+ * pass nothing and keep getting every row. Callers that only run a bounded
+ * session can pass `{ need }` to read a pool instead of the entire track.
+ */
+export interface TrackQuestionsOptions {
+  /** Read at most about this many questions instead of the whole track. */
+  need?: number
+}
+
+export function useTrackQuestions(trackId: ExamTrackId, options?: TrackQuestionsOptions) {
   const { data } = useApp()
   const track = data?.manifest.tracks.find((entry) => entry.id === trackId)
   const version = data?.manifest.version
+  const need = options?.need
   const [state, setState] = useState<LoadState<Question[]>>({ status: "loading", data: null, error: null })
   const [reloadKey, setReloadKey] = useState(0)
 
@@ -24,7 +35,11 @@ export function useTrackQuestions(trackId: ExamTrackId) {
     if (!track || !version) return
     let active = true
     setState({ status: "loading", data: null, error: null })
-    loadTrackQuestions(track, version)
+    const load =
+      need !== undefined && need > 0
+        ? loadQuestionPool({ trackIds: [track.id], need })
+        : loadTrackQuestions(track, version)
+    load
       .then((questions) => {
         if (active) setState({ status: "ready", data: questions, error: null })
       })
@@ -40,7 +55,7 @@ export function useTrackQuestions(trackId: ExamTrackId) {
     return () => {
       active = false
     }
-  }, [track, version, reloadKey])
+  }, [track, version, reloadKey, need])
 
   return { ...state, reload }
 }
