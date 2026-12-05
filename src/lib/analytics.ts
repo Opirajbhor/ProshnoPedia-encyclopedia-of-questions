@@ -81,22 +81,28 @@ export function computeDashboardStats(input: {
   const todayKey = today.toISOString().slice(0, 10)
   const yesterdayKey = new Date(today.getTime() - 86_400_000).toISOString().slice(0, 10)
   const days = new Set<string>()
-  let todayQuestions = 0
-  let yesterdayQuestions = 0
-
+  /* Questions answered today: a started exam is not an answer, and ids must not double count. */
+  const answeredToday = new Set<string>()
+  const answeredYesterday = new Set<string>()
   for (const state of questionStates) {
     if (state.lastSeenAt) days.add(state.lastSeenAt.slice(0, 10))
   }
   for (const attempt of attempts) {
     days.add(attempt.startedAt.slice(0, 10))
     const key = attempt.startedAt.slice(0, 10)
-    if (key === todayKey) todayQuestions += attempt.questions.length
-    if (key === yesterdayKey) yesterdayQuestions += attempt.questions.length
+    if (key !== todayKey && key !== yesterdayKey) continue
+    for (const answer of Object.values(attempt.answers)) {
+      if (answer.selected === null) continue
+      if (key === todayKey) answeredToday.add(answer.questionId)
+      else answeredYesterday.add(answer.questionId)
+    }
   }
   for (const state of questionStates) {
-    if (state.lastSeenAt?.slice(0, 10) === todayKey) todayQuestions += 1
-    if (state.lastSeenAt?.slice(0, 10) === yesterdayKey) yesterdayQuestions += 1
+    if (state.lastSeenAt?.slice(0, 10) === todayKey) answeredToday.add(state.questionId)
+    if (state.lastSeenAt?.slice(0, 10) === yesterdayKey) answeredYesterday.add(state.questionId)
   }
+  const todayQuestions = answeredToday.size
+  const yesterdayQuestions = answeredYesterday.size
 
   const todayMinutes = Math.round(
     attempts

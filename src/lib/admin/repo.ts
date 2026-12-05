@@ -16,6 +16,8 @@ export interface AdminQuestionDraft {
   answer: number | null
   explanation: string
   difficulty: "easy" | "medium" | "hard" | null
+  /** New rows default to draft so they can be reviewed before practice/exams use them. */
+  status?: "draft" | "published"
 }
 
 export interface AdminSubjectDraft {
@@ -88,7 +90,7 @@ export function createAdminRepository() {
     async saveQuestion(draft: AdminQuestionDraft) {
       const exam = draft.trackId.startsWith("bcs") ? "bcs" : "ntrca"
       const answerLetter = draft.answer === null ? null : ["A", "B", "C", "D"][draft.answer] ?? null
-      const { error } = await client.from("questions").upsert({
+      const row = {
         id: draft.id,
         exam,
         track_id: draft.trackId,
@@ -104,13 +106,74 @@ export function createAdminRepository() {
         explanation: draft.explanation,
         difficulty: draft.difficulty,
         flags: [],
+        status: draft.status ?? "draft",
         source: {
           dataset: "admin panel",
           url: "",
           file: "",
           license: "Original entry",
         },
-      } as never)
+      }
+      const { error } = await client.from("questions").upsert(row as never)
+      if (error && /status/i.test(error.message)) {
+        /* Without 05_questions_status.sql the column is absent — save without it. */
+        const { status: _status, ...rest } = row
+        const retry = await client.from("questions").upsert(rest as never)
+        if (retry.error) throw new Error(`questions: ${retry.error.message}`)
+        return
+      }
+      if (error) throw new Error(`questions: ${error.message}`)
+    },
+
+    /** Bulk import: rows are already validated by src/lib/admin/transfer.ts. */
+    async insertQuestions(drafts: AdminQuestionDraft[]) {
+      let inserted = 0
+      for (let index = 0; index < drafts.length; index += 200) {
+        const batch = drafts.slice(index, index + 200)
+        const rows = batch.map((draft) => ({
+          id: draft.id,
+          exam: draft.trackId.startsWith("bcs") ? "bcs" : "ntrca",
+          track_id: draft.trackId,
+          exam_set: draft.examSet,
+          exam_number: draft.examNumber,
+          year: draft.year,
+          subject: draft.subject,
+          topic: draft.topic,
+          question: draft.question,
+          options: draft.options,
+          answer: draft.answer,
+          answer_letter: draft.answer === null ? null : ["A", "B", "C", "D"][draft.answer] ?? null,
+          explanation: draft.explanation,
+          difficulty: draft.difficulty,
+          flags: [],
+          status: draft.status ?? "draft",
+          source: { dataset: "bulk import", url: "", file: "", license: "Original entry" },
+        }))
+        const { error } = await client.from("questions").insert(rows as never)
+        if (error) {
+          if (!/status/i.test(error.message)) throw new Error(`questions: ${error.message}`)
+          const stripped = rows.map(({ status: _status, ...rest }) => rest)
+          const retry = await client.from("questions").insert(stripped as never)
+          if (retry.error) throw new Error(`questions: ${retry.error.message}`)
+        }
+        inserted += batch.length
+      }
+      return inserted
+    },
+
+    /** Approving a flagged row clears its flags; the source answer key is left untouched. */
+    async clearFlags(ids: string[]) {
+      const { error } = await client.from("questions").update({ flags: [] }).in("id", ids)
+      if (error) throw new Error(`questions: ${error.message}`)
+    },
+
+    async setStatus(ids: string[], status: "draft" | "published") {
+      const { error } = await client.from("questions").update({ status }).in("id", ids)
+      if (error) throw new Error(`questions: ${error.message}`)
+    },
+
+    async deleteQuestions(ids: string[]) {
+      const { error } = await client.from("questions").delete().in("id", ids)
       if (error) throw new Error(`questions: ${error.message}`)
     },
 

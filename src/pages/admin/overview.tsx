@@ -1,11 +1,13 @@
-import { ArrowRightIcon, BookOpenCheckIcon, LayersIcon, LibraryIcon, NotebookPenIcon } from "lucide-react"
+import { ArrowRightIcon, BookOpenCheckIcon, DownloadIcon, FileUpIcon, FlagIcon, LayersIcon, LibraryIcon, NotebookPenIcon } from "lucide-react"
 import { Link } from "react-router-dom"
 
 import { AdminGate } from "@/components/admin/admin-gate"
 import { PageHeader } from "@/components/common/page-header"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { useAdminStatus } from "@/lib/admin/use-admin"
+import { fetchExamSets } from "@/lib/data/dataset"
 import { useAppData } from "@/lib/state/app-context"
+import { useEffect, useState } from "react"
 
 const SECTIONS = [
   {
@@ -32,16 +34,42 @@ const SECTIONS = [
     description: "টপিকের পড়ার নোট, সারসংক্ষেপ ও সূত্র যোগ করুন।",
     icon: NotebookPenIcon,
   },
+  {
+    to: "/admin/import",
+    title: "বাল্ক আমদানি",
+    description: "CSV/JSON থেকে একসাথে অনেক প্রশ্ন — সংরক্ষণের আগে প্রিভিউ ও ডুপ্লিকেট যাচাই।",
+    icon: FileUpIcon,
+  },
+  {
+    to: "/admin/export",
+    title: "एक्सपोर्ट",
+    description: "প্রশ্নপত্র বা বিষয়ভিত্তিক প্রশ্ন JSON/CSV-এ নামান, সোর্সের সাথে মিলিয়ে দেখুন।",
+    icon: DownloadIcon,
+  },
+  {
+    to: "/admin/flags",
+    title: "চিহ্নিত প্রশ্ন",
+    description: "সন্দেহভাজন, ডুপ্লিকেট বা অসম্পূর্ণ প্রশ্ন একসাথে যাচাই করে ঠিক করুন।",
+    icon: FlagIcon,
+  },
 ]
 
 function Overview() {
   const data = useAppData()
   const { status } = useAdminStatus()
+  /* Paper count comes from exam_sets — summing year arrays undercounted it (56 vs 71). */
+  const [paperCount, setPaperCount] = useState<number | null>(null)
+
+  useEffect(() => {
+    fetchExamSets(null)
+      .then((sets) => setPaperCount(sets.length))
+      .catch(() => setPaperCount(null))
+  }, [])
 
   const stats = [
     { label: "প্রশ্ন", value: data.manifest.counts.total.toLocaleString() },
     { label: "বিষয়", value: data.manifest.subjects.length },
-    { label: "প্রশ্নপত্র", value: data.manifest.tracks.reduce((sum, track) => sum + track.years.length, 0) },
+    { label: "প্রশ্নপত্র", value: paperCount === null ? "—" : paperCount.toLocaleString() },
     { label: "ট্র্যাক", value: data.manifest.tracks.length },
   ]
 

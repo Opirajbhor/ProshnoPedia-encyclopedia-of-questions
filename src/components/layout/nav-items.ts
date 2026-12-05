@@ -12,6 +12,9 @@ import {
   RotateCcwIcon,
   SettingsIcon,
   ShieldIcon,
+  FileUpIcon,
+  DownloadIcon,
+  FlagIcon,
   type LucideIcon,
 } from "lucide-react"
 
@@ -70,5 +73,8 @@ export const ADMIN_NAV: NavGroup = {
     { to: "/admin/subjects", label: "বিষয়", icon: BookOpenCheckIcon },
     { to: "/admin/syllabus", label: "সিলেবাস", icon: LayersIcon },
     { to: "/admin/materials", label: "নোট ও লিংক", icon: NotebookPenIcon },
+    { to: "/admin/import", label: "বাল্ক আমদানি", icon: FileUpIcon },
+    { to: "/admin/export", label: "एक्सपोर्ट", icon: DownloadIcon },
+    { to: "/admin/flags", label: "চিহ্নিত প্রশ্ন", icon: FlagIcon },
   ],
 }

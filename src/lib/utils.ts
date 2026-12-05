@@ -84,6 +84,23 @@ export function pluralize(count: number, singular: string, plural = `${singular}
   return `${count} ${count === 1 ? singular : plural}`
 }
 
+/** 1 → "1st", 11 → "11th", 102 → "102nd", 132 → "132nd". */
+export function toOrdinal(value: number): string {
+  const n = Math.abs(Math.trunc(value))
+  const tens = n % 100
+  const suffix = tens >= 11 && tens <= 13 ? "th" : (["th", "st", "nd", "rd"][n % 10] ?? "th")
+  return `${n}${suffix}`
+}
+
+/**
+ * The imported sources carry hand-typed paper titles, several with a broken
+ * ordinal ("11st BCS", "102th NTRCA", "132th BCS"). Repair the leading ordinal
+ * at the data layer so no screen can show the typo.
+ */
+export function normalizeExamTitle(title: string): string {
+  return title.replace(/^(\d+)(st|nd|rd|th)\b/i, (_match, digits: string) => toOrdinal(Number(digits)))
+}
+
 /** True when the text contains Bengali script (used to pick the Bangla font). */
 export function isBangla(text: string): boolean {
   return /[\u0980-\u09FF]/.test(text)

@@ -4,6 +4,9 @@ import { AuthGate } from "@/components/auth/auth-gate"
 import { ErrorState, LoadingState } from "@/components/common/states"
 import { AppShell } from "@/components/layout/app-shell"
 import { AppProvider, useApp } from "@/lib/state/app-context"
+import { AdminExportPage } from "@/pages/admin/export"
+import { AdminFlagsPage } from "@/pages/admin/flags"
+import { AdminImportPage } from "@/pages/admin/import"
 import { AdminMaterialsPage } from "@/pages/admin/materials"
 import { AdminOverviewPage } from "@/pages/admin/overview"
 import { AdminQuestionsPage } from "@/pages/admin/questions"
@@ -68,6 +71,9 @@ function Bootstrap() {
         <Route path="admin/subjects" element={<AdminSubjectsPage />} />
         <Route path="admin/syllabus" element={<AdminSyllabusPage />} />
         <Route path="admin/materials" element={<AdminMaterialsPage />} />
+        <Route path="admin/import" element={<AdminImportPage />} />
+        <Route path="admin/export" element={<AdminExportPage />} />
+        <Route path="admin/flags" element={<AdminFlagsPage />} />
         <Route path="*" element={<NotFoundPage />} />
       </Route>
     </Routes>

@@ -1,5 +1,6 @@
 import type { InventoryEntry } from "@/lib/analytics"
 import { requireClient } from "@/lib/supabase/client"
+import { normalizeExamTitle } from "@/lib/utils"
 import type {
   Difficulty,
   ExamId,
@@ -128,13 +129,14 @@ function mapQuestion(row: QuestionRow, subjectNames: Map<string, { name: string;
     explanationImages: row.explanation_images ?? [],
     exam: row.exam as ExamId,
     examTrack: row.track_id as ExamTrackId,
-    examSet: row.exam_set,
+    examSet: normalizeExamTitle(row.exam_set),
     examNumber: row.exam_number === null ? null : Number(row.exam_number),
     year: row.year === null ? null : Number(row.year),
     subject: row.subject,
     subjectName: subject?.name ?? row.subject,
     subjectNameBn: subject?.nameBn ?? null,
     topic: row.topic,
+    status: ((row as QuestionRow & { status?: string | null }).status === "draft" ? "draft" : "published"),
     difficulty: (row.difficulty as Difficulty | null) ?? null,
     source: row.source,
     duplicateOf: row.duplicate_of,
@@ -198,7 +200,7 @@ export async function fetchExamSets(trackId?: ExamTrackId | null): Promise<ExamS
   if (error) throw new Error(`exam_sets: ${error.message}`)
   return ((data ?? []) as { title: string; track_id: string; year: number | null; question_count: number }[]).map(
     (row) => ({
-      title: row.title,
+      title: normalizeExamTitle(row.title),
       trackId: row.track_id as ExamTrackId,
       year: row.year,
       questionCount: row.question_count,
@@ -216,6 +218,8 @@ export interface QuestionPageRequest {
   search?: string | null
   /** Syllabus topic names: matched against the question text and explanation. */
   topics?: string[]
+  /** Admin listings ask for drafts too; everything else hides them. */
+  includeDrafts?: boolean
   flagsOnly?: boolean
   page: number
   pageSize: number
@@ -224,6 +228,51 @@ export interface QuestionPageRequest {
 export interface QuestionPageResult {
   rows: Question[]
   total: number
+}
+
+/** False once we learn the status column is absent (05_questions_status.sql not run yet). */
+let statusColumnMissing = false
+
+export interface QuestionFingerprints {
+  ids: Set<string>
+  texts: Set<string>
+}
+
+/**
+ * Ids + normalised question text for the whole bank (or one track), used by the
+ * bulk importer to spot duplicates before anything is written. Text only, so the
+ * payload stays small even for BCS.
+ */
+export async function fetchQuestionFingerprints(trackId?: ExamTrackId | null): Promise<QuestionFingerprints> {
+  const client = requireClient()
+  const ids = new Set<string>()
+  const texts = new Set<string>()
+  const pageSize = 1000
+  for (let page = 0; page < 40; page += 1) {
+    let query = client
+      .from("questions")
+      .select("id, question")
+      .order("id", { ascending: true })
+      .range(page * pageSize, page * pageSize + pageSize - 1)
+    if (trackId) query = query.eq("track_id", trackId)
+    const { data, error } = await query
+    if (error) throw new Error(`questions: ${error.message}`)
+    const rows = (data ?? []) as { id: string; question: string | null }[]
+    if (rows.length === 0) break
+    for (const row of rows) {
+      ids.add(row.id)
+      texts.add(
+        (row.question ?? "")
+          .toLowerCase()
+          .replace(/[\s\u200c\u200d]+/g, " ")
+          .replace(/[।|,.?!·"'’‘“”()\-–—:;]/g, "")
+          .trim()
+          .slice(0, 180),
+      )
+    }
+    if (rows.length < pageSize) break
+  }
+  return { ids, texts }
 }
 
 /**
@@ -243,32 +292,40 @@ export async function fetchQuestionPage(request: QuestionPageRequest): Promise<Q
   /** Commas, parens and quotes are filter syntax, so they are stripped from the needle. */
   const clean = (text: string) => text.replace(/[,()"\\%*]/g, " ").replace(/\s+/g, " ").trim()
 
-  let query = client
-    .from("questions")
-    .select("*", { count: "exact" })
-    .order("id", { ascending: true })
-    .range(from, from + request.pageSize - 1)
+  const build = (withStatus: boolean) => {
+    let query = client
+      .from("questions")
+      .select("*", { count: "exact" })
+      .order("id", { ascending: true })
+      .range(from, from + request.pageSize - 1)
 
-  if (request.trackIds && request.trackIds.length > 0) query = query.in("track_id", request.trackIds)
-  if (request.subject) query = query.eq("subject", request.subject)
-  if (request.examSet) query = query.eq("exam_set", request.examSet)
-  if (request.years && request.years.length > 0) query = query.in("year", request.years)
-  if (request.flagsOnly) query = query.neq("flags", "{}")
-  if (request.ids) {
-    if (request.ids.length === 0) return { rows: [], total: 0 }
-    query = query.in("id", request.ids)
+    if (withStatus) query = query.eq("status", "published")
+    if (request.trackIds && request.trackIds.length > 0) query = query.in("track_id", request.trackIds)
+    if (request.subject) query = query.eq("subject", request.subject)
+    if (request.examSet) query = query.eq("exam_set", request.examSet)
+    if (request.years && request.years.length > 0) query = query.in("year", request.years)
+    if (request.flagsOnly) query = query.neq("flags", "{}")
+    if (request.ids) query = query.in("id", request.ids)
+
+    const clauses: string[] = []
+    const needle = request.search ? clean(request.search) : ""
+    if (needle.length > 1) clauses.push(`question.ilike.*${needle}*`, `explanation.ilike.*${needle}*`)
+    for (const topic of (request.topics ?? []).slice(0, 8)) {
+      const name = clean(topic)
+      if (name.length > 1) clauses.push(`question.ilike.*${name}*`, `explanation.ilike.*${name}*`)
+    }
+    if (clauses.length > 0) query = query.or(clauses.join(","))
+    return query
   }
 
-  const clauses: string[] = []
-  const needle = request.search ? clean(request.search) : ""
-  if (needle.length > 1) clauses.push(`question.ilike.*${needle}*`, `explanation.ilike.*${needle}*`)
-  for (const topic of (request.topics ?? []).slice(0, 8)) {
-    const name = clean(topic)
-    if (name.length > 1) clauses.push(`question.ilike.*${name}*`, `explanation.ilike.*${name}*`)
-  }
-  if (clauses.length > 0) query = query.or(clauses.join(","))
+  if (request.ids && request.ids.length === 0) return { rows: [], total: 0 }
 
-  const { data, error, count } = await query
+  /* Drafts are hidden unless asked for; without 05_questions_status.sql the column is absent. */
+  let { data, error, count } = await build(!request.includeDrafts && !statusColumnMissing)
+  if (error && /status/i.test(error.message)) {
+    statusColumnMissing = true
+    ;({ data, error, count } = await build(false))
+  }
   if (error) throw new Error(`questions: ${error.message}`)
 
   const manifest = await fetchManifest("db")

@@ -54,6 +54,8 @@ export interface Question {
   subjectNameBn: string | null
   /** Topic slug when the source classifies at topic level; null otherwise. */
   topic: string | null
+  /** `draft` rows are hidden from practice, exams, analytics and every count. */
+  status?: "draft" | "published"
   difficulty: Difficulty | null
   source: QuestionSource
   /** Set when an earlier identical question exists in the dataset. */
